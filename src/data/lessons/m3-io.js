@@ -12,7 +12,7 @@ export default [
       { type: 'compare', high: 'print("H")', asm: "LDA #'H'\nJSR $FFD2" },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #'H'
         JSR $FFD2       ; prints H
         LDA #'I'
@@ -29,7 +29,7 @@ export default [
     hints: hints(
       ['JSR $FFD2 prints the character in A.', "Load each character into A in quotes, for example LDA #'C'."],
       'Three loads and three JSRs.',
-      `        * = $C000
+      `        .org $C000
         LDA #'C'
         JSR $FFD2
         LDA #'6'
@@ -50,7 +50,7 @@ export default [
       { type: 'text', text: 'The 16-bit number goes in two registers: the high byte in A and the low byte in X. For a number below 256 the high byte is 0, so load A with 0 and put the number in X. The routine is free to change A, X and Y, so do not rely on them afterwards.' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDX #42         ; low byte of the number
         LDA #0          ; high byte
         JSR $BDCD       ; prints 42
@@ -64,7 +64,7 @@ export default [
     hints: hints(
       ['The routine wants the high byte in A and the low byte in X. X is already set.', 'A must be 0 for a number below 256.'],
       'Clear A, then call the routine.',
-      `        * = $C000
+      `        .org $C000
         LDA #0          ; high byte
         JSR $BDCD       ; print A:X as a number
         RTS`,
@@ -83,7 +83,7 @@ export default [
       { type: 'text', text: 'Real programs mix text and numbers. You build the line one piece at a time: print a character, print another, print a number. Because `JSR $BDCD` may change the registers, save the number somewhere first if you need it again.' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #'A'
         JSR $FFD2
         LDA #'='
@@ -102,7 +102,7 @@ export default [
     hints: hints(
       ['Print the text first, character by character. X survives the character printing.', 'Then print the number, then the newline.'],
       'Print S, U, M and = (X is untouched by those), then the number, then 13.',
-      `        * = $C000
+      `        .org $C000
         LDA #'S'
         JSR $FFD2
         LDA #'U'

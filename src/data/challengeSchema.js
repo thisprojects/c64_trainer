@@ -15,7 +15,7 @@
 //   description: 'What the task is and why it matters (never how to solve it)',
 //   task:        ['Each requirement as a short sentence', ...],
 //   explanation: 'Background on the concept, without giving the answer',
-//   starterCode: '6502 source shown in the editor (starts with * = $C000)',
+//   starterCode: '6502 source shown in the editor (starts with .org $C000)',
 //   hints:       [{ title: 'Hint 1', body: '...' }, ...,  // hidden until opened; nudge first, near-answer last
 //                 { title: 'Spoiler: full solution', spoiler: true, body: '...', code: '...' }],
 //                                                        // the last hint is a spoiler: it shows a complete answer
@@ -46,7 +46,7 @@ export function validateTaskFields(c, errors) {
     if (!isString(c[key])) errors.push(`${key} must be a non-empty string`)
   }
   if (isString(c.id) && !/^[a-z0-9-]+$/.test(c.id)) errors.push('id must be lowercase letters, digits and dashes')
-  if (isString(c.starterCode) && !/^\s*(\*\s*=\s*\$C000|\.org\s+\$C000)(?![0-9a-f])/i.test(c.starterCode)) errors.push('starterCode must begin with * = $C000')
+  if (isString(c.starterCode) && !/^\s*\.org\s+\$C000(?![0-9a-f])/i.test(c.starterCode)) errors.push('starterCode must begin with .org $C000')
   if (c.requires !== undefined) {
     const call = c.requires?.call
     if (!call || !isString(call.label) || !Number.isInteger(call.min) || call.min < 1) {

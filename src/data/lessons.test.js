@@ -41,7 +41,7 @@ describe('lessons data', () => {
         const source = block.type === 'compare' ? block.asm : block.code
         const fragment = block.type === 'compare' || block.fragment
         if (fragment) {
-          expect(() => assemble(`        * = $C000\n${source}\n        RTS`), source).not.toThrow()
+          expect(() => assemble(`        .org $C000\n${source}\n        RTS`), source).not.toThrow()
         } else {
           const run = runProgram(source)
           expect(run.halted, source).toBe(true)

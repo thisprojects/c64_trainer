@@ -5,7 +5,7 @@ The trainer assembles your code in the browser (`src/mos6502/assembler.js`) and 
 ## Source format
 
 ```
-        * = $C000           ; where the code goes (default $C000); comments start with a semicolon
+        .org $C000          ; where the code goes (default $C000); comments start with a semicolon
 start:  LDA #5              ; a label ends with ':' (the colon is optional in column 0)
         CLC
         ADC #3
@@ -14,7 +14,8 @@ start:  LDA #5              ; a label ends with ':' (the colon is optional in co
 msg:    .byte "HI",0
 ```
 
-- The syntax is the common subset of ca65, 64tass and ACME. Mnemonics, registers, labels and directives are not case-sensitive.
+- The syntax follows `ca65`: mnemonics, operands, `.byte`, `.word` and `.res` are written as they are there. Mnemonics, registers, labels and directives are not case-sensitive.
+- Code written as in the lessons assembles in `ca65` as it stands. The trainer also accepts some things `ca65` does not: `* = $C000` in place of `.org $C000` (`ca65` needs `.feature pc_assignment` for it), a label without a colon (`.feature labels_without_colons`), `.db`, `.dw`, `.fill`, `.ds`, `"A"` as a character, and backslash escapes (`ca65` by default rejects them in a character and keeps them as written in a string).
 - One instruction per line. Indented lines need a colon on any label. An un-indented word that is not an instruction is read as a label; the name of an undocumented instruction on its own (`LAX`, `SLO`...) is an error so it is never silently ignored.
 - Labels cannot be named `A`, `X` or `Y`. A label can only be defined once, and constants (`name = value`) share the same namespace.
 
@@ -52,7 +53,7 @@ An address in `$00-$FF` that is known on the first pass gets the short zero page
 
 | Directive | Meaning |
 | --- | --- |
-| `* = n` or `.org n` | Set the address of the following bytes (0-65535). The default is `$C000`. |
+| `.org n` or `* = n` | Set the address of the following bytes (0-65535). The default is `$C000`. |
 | `name = expr` | Define a constant. Resolved immediately when possible. |
 | `.byte a,b,...` / `.db` | Bytes (-128..255) and `"strings"` (ASCII). |
 | `.word a,b,...` / `.dw` | 16-bit words (-32768..65535), stored low byte first. |
@@ -60,7 +61,7 @@ An address in `$00-$FF` that is known on the first pass gets the short zero page
 
 Rules worth knowing:
 - The program starts at its **first instruction**, not at data that comes before it.
-- Blocks that overlap in memory (for example two `*=` ranges) are an error, as is running past address 65535.
+- Blocks that overlap in memory (for example two `.org` ranges) are an error, as is running past address 65535.
 - `.org` and `.res` need their value straight away, so they can use a constant only if it was defined earlier and does not depend on a later definition (the error message says so).
 
 ## Supported instructions

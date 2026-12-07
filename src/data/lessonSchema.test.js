@@ -46,7 +46,7 @@ describe('validateLesson', () => {
     const l = good()
     l.starterCode = 'LD A,1'
     l.hints = []
-    expect(validateLesson(l).join('\n')).toContain('starterCode must begin with * = $C000')
+    expect(validateLesson(l).join('\n')).toContain('starterCode must begin with .org $C000')
   })
 })
 

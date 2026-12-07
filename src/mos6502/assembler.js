@@ -1,5 +1,6 @@
 // Two-pass 6502 assembler for the trainer's subset (see docs/assembler.md). Emits real 6502 machine code, with
-// the syntax the common assemblers (ca65, 64tass, ACME) share: `LDA #$05`, `LDA $10,X`, `LDA ($FB),Y`, `* = $C000`.
+// ca65's syntax: `LDA #$05`, `LDA $10,X`, `LDA ($FB),Y`. It also takes `* = $C000` and a few other
+// spellings that ca65 does not (docs/assembler.md lists them).
 import { BY_MNEMONIC, OPCODES } from './cpu.js'
 
 export class AsmError extends Error {
@@ -415,7 +416,7 @@ export function assemble(source) {
     if (!bytes.length) return
     for (let i = 0; i < bytes.length; i++) {
       if (used[addr + i]) {
-        throw new AsmError(`Bytes at address $${(addr + i).toString(16).toUpperCase()} overlap earlier code or data (check your * = or .org)`, lineNo)
+        throw new AsmError(`Bytes at address $${(addr + i).toString(16).toUpperCase()} overlap earlier code or data (check your .org lines)`, lineNo)
       }
       used[addr + i] = 1
     }

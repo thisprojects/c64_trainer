@@ -11,7 +11,7 @@ export default [
       { type: 'compare', high: 'x += 1', asm: 'INX' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDX #254
         INX             ; X = 255
         INX             ; X wraps around to 0
@@ -27,7 +27,7 @@ export default [
     hints: hints(
       ['There is no "add 3" instruction here: repeat INX three times.', 'DEY does the same for Y, twice.'],
       'Three INX and two DEY. Wrap-around happens by itself.',
-      `        * = $C000
+      `        .org $C000
         INX
         INX
         INX             ; X = X + 3
@@ -50,7 +50,7 @@ export default [
       { type: 'compare', high: 'a = a + 5', asm: 'CLC\nADC #5' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #250
         CLC             ; clear the carry before an addition
         ADC #10         ; 250 + 10 = 260, which does not fit in a byte
@@ -64,7 +64,7 @@ export default [
     hints: hints(
       ['ADC adds the carry too, so clear the carry first.', 'CLC, then ADC with a # and the number.'],
       'CLC then ADC #25.',
-      `        * = $C000
+      `        .org $C000
         CLC             ; no carry in
         ADC #25         ; A = A + 25
         RTS`,
@@ -84,7 +84,7 @@ export default [
       { type: 'compare', high: 'a = a - 5', asm: 'SEC\nSBC #5' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #3
         SEC             ; set the carry before a subtraction
         SBC #5          ; 3 - 5 goes below zero
@@ -97,7 +97,7 @@ export default [
     hints: hints(
       ['SBC subtracts one extra if the carry is clear, so set the carry first.', 'SEC, then SBC with a # and the number.'],
       'SEC then SBC #30.',
-      `        * = $C000
+      `        .org $C000
         SEC             ; no borrow in
         SBC #30         ; A = A - 30
         RTS`,
@@ -117,7 +117,7 @@ export default [
       { type: 'compare', high: 'a = a & 0x0F', asm: 'AND #$0F' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #%10110110
         AND #%00001111  ; keep the low four bits:   %00000110
         ORA #%10000000  ; set bit 7:                %10000110
@@ -132,7 +132,7 @@ export default [
     hints: hints(
       ['Two steps, in order: first the AND, then the ORA.', 'Keeping the low four bits means a mask with just the low four bits set. Bit 7 has the value $80.'],
       'AND with $0F, then ORA with $80.',
-      `        * = $C000
+      `        .org $C000
         AND #$0F        ; keep the low four bits
         ORA #$80        ; set bit 7
         RTS`,
@@ -152,7 +152,7 @@ export default [
       { type: 'compare', high: 'a = a * 4', asm: 'ASL A\nASL A' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #5
         ASL A           ; 10
         ASL A           ; 20
@@ -167,7 +167,7 @@ export default [
     hints: hints(
       ['Each shift left multiplies by 2.', 'Three doublings make a multiplication by 8.'],
       'ASL three times.',
-      `        * = $C000
+      `        .org $C000
         ASL A           ; x2
         ASL A           ; x4
         ASL A           ; x8

@@ -10,11 +10,11 @@ The modules run in this order, and a lesson may use anything taught before it:
 2. Arithmetic and bits: `INX`/`DEX`, `CLC`/`ADC`, `SEC`/`SBC` and the carry, `AND`/`ORA`/`EOR`, shifts.
 3. Input and output: `JSR $FFD2` for characters and newlines, `JSR $BDCD` for numbers, building a line of output.
 4. Memory and data types: `STA`, addresses and named constants, zero page, `.byte`/`.word` and labels, indexing (`,X`), `INC`/`DEC` on memory.
-5. Control flow: `CMP` with `BEQ`/`BNE`, `BCS`/`BCC` for bigger and smaller, `BMI`/`BPL` for the sign, `BVS`/`BVC`/`CLV` for signed overflow.
-6. Loops: counting down with `DEX`/`BNE`, counting up with `CPX`, nested loops.
+5. Control flow: `CMP` with `BEQ`/`BNE`, `BCS`/`BCC` for bigger and smaller, `BMI`/`BPL` for the sign, `BVS`/`BVC`/`CLV` for signed overflow, signed comparison.
+6. Loops: counting down with `DEX`/`BNE`, counting up with `CPX`, nested loops, which instructions set flags (and 16-bit counters), shift-and-add multiplication.
 7. Arrays and strings: zero-terminated strings, looping over an array, pointers with `(zp),Y`.
-8. Subroutines: `JSR`/`RTS`, the stack (`PHA`/`PLA`), saving and restoring registers, and a note on `TSX`/`TXS`, `SEI`/`CLI` and `RTI`.
-9. Data structures: 16-bit arithmetic, decimal mode (`SED`/`CLD`), records with a fixed stride.
+8. Subroutines: `JSR`/`RTS`, the stack (`PHA`/`PLA`), saving and restoring registers, data written after a `JSR`, and a note on `TSX`/`TXS`, `SEI`/`CLI` and `RTI`.
+9. Data structures: 16-bit arithmetic, decimal mode (`SED`/`CLD`), records with a fixed stride, a queue as a linked list.
 10. Errors and debugging: guarding loops, the forgotten carry, branches that reach too far.
 
 Not taught yet: interrupts (only named), `BIT`, `JMP (addr)`, `ROL`/`ROR` in depth, and any hardware (screen memory, sprites, sound).

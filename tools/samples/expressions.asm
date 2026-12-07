@@ -1,4 +1,4 @@
-        * = $C000
+        .org $C000
 zp1     = $10
 big     = $1234
 start:  LDA #<big           ; low and high byte operators

@@ -12,7 +12,7 @@ export default [
       { type: 'text', text: 'The trainer starts your program at `$C000`. Use `$C800` and above for data, clear of your code. You can give an address a name with `name = value`, which makes programs easier to read.' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
 score   = $C800         ; a name for an address
         LDA #7
         STA score       ; the byte at $C800 becomes 7
@@ -27,7 +27,7 @@ score   = $C800         ; a name for an address
     hints: hints(
       ['Load each number into A, then STA to its address.', '$C801 is the next byte after $C800.'],
       'Two loads and two stores.',
-      `        * = $C000
+      `        .org $C000
         LDA #7
         STA $C800
         LDA #9
@@ -46,7 +46,7 @@ score   = $C800         ; a name for an address
       { type: 'text', text: 'You write the address the same way. The assembler notices that it fits in one byte and picks the short form for you. On a real Commodore 64 the system uses most of zero page, but `$FB` to `$FE` are free for your programs, so the course uses those.' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
 temp    = $FB           ; a free zero page byte
         LDA #99
         STA temp        ; short form: one-byte address
@@ -60,7 +60,7 @@ temp    = $FB           ; a free zero page byte
     hints: hints(
       ['Read each byte into A with LDA, then store it with STA.', 'Do it twice: $C800 to $FB, then $C801 to $FC.'],
       'Load and store, twice.',
-      `        * = $C000
+      `        .org $C000
         LDA $C800
         STA $FB
         LDA $C801
@@ -82,7 +82,7 @@ temp    = $FB           ; a free zero page byte
       { type: 'compare', high: 'scores = [10, 20, 30]', asm: 'scores: .byte 10,20,30' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA table       ; first byte: 10
         LDA table+1     ; second byte: 20
         RTS
@@ -97,7 +97,7 @@ word:   .word $1234     ; stored low byte first: $34, $12`,
     hints: hints(
       ['Data goes after the RTS, with a label in front: scores: .byte ...', 'LDA scores+1 reads the byte after the first.'],
       'The label names the table; +1 picks the second byte.',
-      `        * = $C000
+      `        .org $C000
         LDA scores+1    ; second byte
         RTS
 scores: .byte 10,20,30`,
@@ -114,7 +114,7 @@ scores: .byte 10,20,30`,
       { type: 'compare', high: 'a = table[x]', asm: 'LDA $C800,X' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDX #2
         LDA table,X     ; the third byte: 30
         LDY #0
@@ -126,11 +126,11 @@ buf:    .res 4          ; four empty bytes`,
       { type: 'tip', text: 'X and Y are not interchangeable everywhere: `LDX table,Y` and `LDA table,Y` exist, but `LDY table,Y` does not. The cheat sheet lists the forms.' },
     ],
     task: ['X holds an index from 0 to 4.', 'Load the table entry at that index into A. The table is in your starter code.'],
-    starterCode: '        * = $C000\n\n        ; X already contains an index\n\n        RTS\ntable:  .byte 5,10,20,40,80\n',
+    starterCode: '        .org $C000\n\n        ; X already contains an index\n\n        RTS\ntable:  .byte 5,10,20,40,80\n',
     hints: hints(
       ['The table label is the address of the first byte.', 'Add X to it by writing ,X after the label.'],
       'One indexed load.',
-      `        * = $C000
+      `        .org $C000
         LDA table,X     ; the entry at index X
         RTS
 table:  .byte 5,10,20,40,80`,
@@ -151,7 +151,7 @@ table:  .byte 5,10,20,40,80`,
       { type: 'compare', high: 'count += 1', asm: 'INC $C800' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         INC count       ; 5 becomes 6
         INC count       ; 7
         DEC count       ; 6
@@ -164,7 +164,7 @@ count:  .byte 5`,
     hints: hints(
       ['INC adds 1 to a byte in memory.', 'Repeat it five times.'],
       'Five INCs.',
-      `        * = $C000
+      `        .org $C000
         INC $C800
         INC $C800
         INC $C800

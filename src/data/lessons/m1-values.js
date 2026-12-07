@@ -12,12 +12,12 @@ export default [
       { type: 'text', text: '`LDA` means "load the accumulator", and `LDX` and `LDY` do the same for X and Y. The `#` sign means "this number itself". Read `LDA #7` as "A becomes 7". Numbers are decimal unless they start with `$` (hexadecimal) or `%` (binary).' },
       {
         type: 'code',
-        code: `        * = $C000       ; where the program is placed in memory
+        code: `        .org $C000      ; where the program is placed in memory
         LDA #7          ; A = 7
         LDX #200        ; X = 200
         LDY #$FF        ; Y = 255 ($ means hexadecimal)
         RTS             ; return: the program ends`,
-        caption: 'Anything after a `;` is a comment for humans. Every program starts with `* = $C000` and ends with `RTS`.',
+        caption: 'Anything after a `;` is a comment for humans. Every program starts with `.org $C000` and ends with `RTS`.',
       },
       { type: 'tip', text: 'The processor runs one instruction after another from the top. `RTS` ("return from subroutine") is how a machine-code program hands control back to BASIC, so it is how every program here ends. `BRK` also ends a program here; on a real machine it is a software interrupt.' },
     ],
@@ -26,7 +26,7 @@ export default [
     hints: hints(
       ['Each register needs its own load instruction: LDA, LDX or LDY, then # and the number.', 'The order of the two instructions does not matter.'],
       'One load per register.',
-      `        * = $C000
+      `        .org $C000
         LDA #42         ; A = 42
         LDX #9          ; X = 9
         RTS`,
@@ -43,7 +43,7 @@ export default [
       { type: 'compare', high: 'x = a', asm: 'TAX' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #10         ; A = 10
         TAX             ; X = A, so X = 10
         TAY             ; Y = A, so Y = 10
@@ -56,7 +56,7 @@ export default [
     hints: hints(
       ['You need two copies, so two transfer instructions.', 'Both copies come from A, and A is not changed by being copied.'],
       'Two transfers, both from A.',
-      `        * = $C000
+      `        .org $C000
         TAX             ; X = A
         TAY             ; Y = A
         RTS`,

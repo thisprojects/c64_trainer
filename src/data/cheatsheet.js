@@ -104,11 +104,11 @@ export const MNEMONICS = [
   {
     title: 'Assembler directives',
     rows: [
-      ['* = $C000  (or  .org $C000)', 'Set the address of the code that follows.'],
+      ['.org $C000', 'Set the address of the code that follows.'],
       ['name = value', 'Give a number a name.'],
-      ['.byte 1,2,"AB",0  (or .db)', 'Store bytes and text.'],
-      ['.word $1234  (or .dw)', 'Store 16-bit numbers, low byte first.'],
-      ['.res n  (or .fill n,value)', 'Reserve n bytes (zero, or the fill value).'],
+      ['.byte 1,2,"AB",0', 'Store bytes and text.'],
+      ['.word $1234', 'Store 16-bit numbers, low byte first.'],
+      ['.res n  or  .res n,value', 'Reserve n bytes, filled with zero or with the value.'],
       ['<label / >label', 'The low byte / high byte of an address.'],
       ['JSR $FFD2', 'Print the character in A. 13 is a newline. A, X and Y are kept.'],
       ['JSR $BDCD', 'Print the number in A (high byte) and X (low byte). Changes every register.'],
@@ -122,7 +122,7 @@ export const PARADIGMS = [
     id: 'counted-loop',
     title: 'Counted loop (down)',
     blurb: 'Count X down and branch back until it reaches zero. The body runs X times.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDX #5
 loop:   TXA
         CLC
@@ -136,7 +136,7 @@ loop:   TXA
     id: 'count-up',
     title: 'Counted loop (up)',
     blurb: 'Count up and stop when CPX says the end value is reached.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDX #1
 loop:   TXA
         CLC
@@ -151,7 +151,7 @@ loop:   TXA
     id: 'nested',
     title: 'Nested loops',
     blurb: 'Y counts rows, X counts columns. Reload X on every row.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDY #3
 row:    LDX #4
 col:    LDA #'*'
@@ -168,7 +168,7 @@ col:    LDA #'*'
     id: 'if-else',
     title: 'If / else',
     blurb: 'Branch to one of two blocks, then jump over the other.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDA #7
         CMP #10
         BCS big         ; A >= 10
@@ -182,7 +182,7 @@ show:   JSR $FFD2
     id: 'equal',
     title: 'Test for equality',
     blurb: 'CMP then BEQ or BNE.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDA #5
         CMP #5
         BNE other
@@ -194,7 +194,7 @@ other:  RTS`,
     id: 'max',
     title: 'Larger of two',
     blurb: 'Park one value in memory, compare, and keep the bigger one in A.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDA #4
         LDX #9
         STX $FB
@@ -210,7 +210,7 @@ done:   CLC
     id: 'bit-test',
     title: 'Test a bit',
     blurb: 'AND with a mask, then test Z. Z is set if the bit is clear.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDA #%00001000
         AND #%00001000  ; bit 3
         BEQ clear
@@ -222,7 +222,7 @@ clear:  RTS`,
     id: 'array',
     title: 'Sum an array',
     blurb: 'Count X down and read table-1,X; ADC adds each element.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDX #4
         LDA #0
         CLC
@@ -239,7 +239,7 @@ table:  .byte 1,2,3,4`,
     id: 'string',
     title: 'Print a string',
     blurb: 'Index through zero-terminated text until the load finds the zero.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDX #0
 next:   LDA msg,X
         BEQ done
@@ -253,7 +253,7 @@ msg:    .byte "HELLO",0`,
     id: 'subroutine',
     title: 'Subroutine',
     blurb: 'JSR calls it, RTS returns. Put it after the main RTS.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDA #3
         JSR double
         TAX
@@ -267,7 +267,7 @@ double: ASL A
     id: 'stack',
     title: 'Save and restore registers',
     blurb: 'Push A, X and Y before a routine that destroys them, and pull them back in reverse.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDA #1
         LDX #2
         LDY #3
@@ -290,7 +290,7 @@ double: ASL A
     id: 'copy',
     title: 'Copy a block',
     blurb: 'Read src,Y and write dst,Y with Y counting up.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDY #0
 loop:   LDA src,Y
         STA dst,Y
@@ -311,7 +311,7 @@ dst:    .res 3`,
     id: 'sixteen-bit',
     title: '16-bit addition',
     blurb: 'Add the low bytes, then the high bytes. The carry flows between them.',
-    code: `        * = $C000
+    code: `        .org $C000
         CLC
         LDA first
         ADC second
@@ -331,7 +331,7 @@ total:  .res 2`,
     id: 'pointer',
     title: 'Pointer in zero page',
     blurb: 'Store a label\'s address in two zero page bytes, then read through them with (zp),Y.',
-    code: `        * = $C000
+    code: `        .org $C000
         LDA #<msg
         STA $FB
         LDA #>msg
@@ -349,7 +349,7 @@ msg:    .byte "HI",0`,
     id: 'bcd',
     title: 'Decimal (BCD) addition',
     blurb: 'SED makes ADC and SBC work in decimal. Always CLD afterwards.',
-    code: `        * = $C000
+    code: `        .org $C000
         SED
         CLC
         LDA #$19

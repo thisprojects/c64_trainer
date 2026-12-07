@@ -11,7 +11,7 @@ export default [
       { type: 'compare', high: 'for i in range(n):\n    show("*")', asm: "        CPX #0\n        BEQ done\nloop:   LDA #'*'\n        JSR $FFD2\n        DEX\n        BNE loop\ndone:" },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDX #3          ; try 0 here: nothing is printed
         CPX #0          ; set the flags from X
         BEQ done        ; nothing to do
@@ -28,7 +28,7 @@ done:   RTS`,
     hints: hints(
       ['Before the loop, check whether X is 0 and skip everything if it is.', 'CPX #0 then BEQ to the end.'],
       'The loop from before, with a guard in front.',
-      `        * = $C000
+      `        .org $C000
         CPX #0          ; guard: nothing to print?
         BEQ done
 loop:   LDA #'*'
@@ -52,7 +52,7 @@ done:   RTS`,
       { type: 'text', text: 'The most common 6502 bug is forgetting the carry. `ADC` adds the carry flag and `SBC` borrows from it, so if you do not set it up first, the answer depends on whatever the last instruction happened to leave there. The program works on one run and is wrong the next: the worst kind of bug to find.' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #200
         CMP #100        ; a compare leaves the carry set (200 >= 100)...
         CLC             ; ...so clear it before adding
@@ -63,11 +63,11 @@ done:   RTS`,
       { type: 'tip', text: 'Make it a habit: `CLC` before the first `ADC` of a sum, `SEC` before the first `SBC` of a subtraction. Only skip it when you are deliberately carrying from the step before, as in 16-bit arithmetic.' },
     ],
     task: ['This program should add 3 to A, but it gives the wrong answer when the carry is already set when it starts.', 'Fix it so it always adds exactly 3.'],
-    starterCode: '        * = $C000\n\n        ; A holds a number; add 3 to it\n        ADC #3\n\n        RTS\n',
+    starterCode: '        .org $C000\n\n        ; A holds a number; add 3 to it\n        ADC #3\n\n        RTS\n',
     hints: hints(
       ['ADC adds the carry flag as well as the number.', 'Clear the carry just before the ADC.'],
       'Add a CLC before the ADC.',
-      `        * = $C000
+      `        .org $C000
         CLC             ; make sure no stray carry is added
         ADC #3
         RTS`,
@@ -89,27 +89,27 @@ done:   RTS`,
       { type: 'compare', high: 'if a == 0: goto far_away', asm: '        BNE skip\n        JMP $D000\nskip:' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #0
         BNE skip        ; not zero: carry on normally
         JMP far         ; zero: jump the long way
 skip:   LDX #1
-        .fill 200,$EA   ; 200 bytes of NOP stand in for lots of code
+        .res 200,$EA    ; 200 bytes of NOP stand in for lots of code
 far:    RTS`,
       },
     ],
     task: ['If A is 0 the program should jump to done, otherwise set X to 1 first. As written the branch is too far for the assembler.', 'Fix it so it assembles and works: X must be 1 unless A is 0 (when X stays 0).'],
-    starterCode: '        * = $C000\n\n        LDX #0\n        CMP #0\n        BEQ done        ; too far away!\n        LDX #1\n        .fill 200,$EA   ; 200 NOPs stand in for a lot of code\ndone:   RTS\n',
+    starterCode: '        .org $C000\n\n        LDX #0\n        CMP #0\n        BEQ done        ; too far away!\n        LDX #1\n        .res 200,$EA    ; 200 NOPs stand in for a lot of code\ndone:   RTS\n',
     hints: hints(
       ['A branch cannot reach done. JMP can, but it has no condition.', 'Branch on the opposite condition (BNE) over a JMP done.'],
       'BNE skips the JMP when A is not 0.',
-      `        * = $C000
+      `        .org $C000
         LDX #0
         CMP #0
         BNE more        ; not zero: carry on
         JMP done        ; zero: jump the long way
 more:   LDX #1
-        .fill 200,$EA
+        .res 200,$EA
 done:   RTS`,
     ),
     tests: [

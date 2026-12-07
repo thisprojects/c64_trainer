@@ -11,7 +11,7 @@ export default [
       { type: 'compare', high: 'if a == 5:\n    x = 1', asm: '        CMP #5\n        BNE skip\n        LDX #1\nskip:' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDX #0          ; assume "not five"
         LDA #5
         CMP #5          ; compare A with 5
@@ -26,7 +26,7 @@ done:   RTS`,
     hints: hints(
       ['Start with X = 0, then change it only if A equals 10.', 'CMP #10 then BNE to a label past the instruction that sets X to 1.'],
       'Assume 0, then skip the LDX #1 unless equal.',
-      `        * = $C000
+      `        .org $C000
         LDX #0          ; assume not ten
         CMP #10
         BNE done        ; not equal: leave X as 0
@@ -49,7 +49,7 @@ done:   RTS`,
       { type: 'compare', high: 'if a >= 100:\n    ...', asm: '        CMP #100\n        BCC skip\n        LDY #1\nskip:' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDY #0
         LDA #150
         CMP #100
@@ -64,7 +64,7 @@ small:  RTS`,
     hints: hints(
       ['Start with Y = 0, then change it only when A is 100 or more.', 'CMP #100 sets the carry when A >= 100, so BCC skips the change.'],
       'Assume 0; BCC past the LDY #1.',
-      `        * = $C000
+      `        .org $C000
         LDY #0
         CMP #100
         BCC done        ; A < 100
@@ -88,7 +88,7 @@ done:   RTS`,
       { type: 'compare', high: 'if a < 0:\n    x = 1', asm: '        BPL skip\n        LDX #1\nskip:' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDX #0
         LDA #$F0        ; as a signed byte this is -16
         BPL done        ; BPL: A is 0 to 127
@@ -102,7 +102,7 @@ done:   RTS`,
     hints: hints(
       ['Negative means bit 7 is set. The N flag copies bit 7, but only after an instruction sets it.', 'CMP #0 sets the flags from A without changing it. Then BPL skips the change.'],
       'CMP #0 refreshes the flags, then BPL.',
-      `        * = $C000
+      `        .org $C000
         LDX #0
         CMP #0          ; set N from A
         BPL done        ; positive: leave X as 0
@@ -126,7 +126,7 @@ done:   RTS`,
       { type: 'compare', high: 'if a + b overflows:\n    flag = 1', asm: '        CLC\n        ADC $FB\n        BVC skip\n        LDY #1\nskip:' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDY #0
         LDA #100
         CLC
@@ -142,7 +142,7 @@ fine:   RTS`,
     hints: hints(
       ['ADC needs its second number in memory, so park X in a zero page byte first.', 'Start Y at 0, add, and change Y only when V says the signed result overflowed. BVC skips the change when V is clear.'],
       'Add through memory, then test V.',
-      `        * = $C000
+      `        .org $C000
         STX $FB         ; ADC needs a memory operand
         LDY #0          ; assume no overflow
         CLC
@@ -157,6 +157,57 @@ done:   RTS`,
       { name: '-100 + -100', setup: { registers: { A: 0x9c, X: 0x9c } }, expect: { registers: { Y: 1 } } },
       { name: '100 + -100', setup: { registers: { A: 100, X: 0x9c } }, expect: { registers: { Y: 0 } } },
       { name: '127 + 1', setup: { registers: { A: 127, X: 1 } }, expect: { registers: { Y: 1 } } },
+    ],
+  },
+  {
+    id: 'signed-compare',
+    title: 'Which signed number is smaller?',
+    module: 'Control flow',
+    intro: '`CMP` and the carry compare unsigned numbers. For signed ones, subtract and use the sign and overflow flags together.',
+    content: [
+      { type: 'text', text: 'As unsigned numbers $FF (255) is bigger than 1, but as signed numbers $FF is -1, which is smaller. `BCC` and `BCS` always give the unsigned answer. For a signed comparison, subtract with `SEC` and `SBC` and look at the sign of the result: if it is negative, the first number was smaller. `CMP` is no use here, because it does not set the V flag.' },
+      { type: 'text', text: 'There is one catch. If the subtraction overflows (V set), the sign of the result is backwards. `EOR #$80` flips bit 7 and puts it right. `EOR` leaves V alone, and sets N from the corrected result.' },
+      { type: 'compare', high: 'if a < 10:      # signed\n    ...', asm: '        SEC\n        SBC #10\n        BVC sign_ok\n        EOR #$80        ; overflow: put the sign right\nsign_ok:\n        BPL done        ; plus: a was not less than 10\n        ; the body goes here\ndone:' },
+      {
+        type: 'code',
+        code: `        .org $C000
+        LDA #$9C        ; -100
+        SEC
+        SBC #100        ; -100 - 100 does not fit in a signed byte
+        BVC sign_ok
+        EOR #$80        ; so flip the sign
+sign_ok:
+        BPL no
+        LDA #'<'
+        JSR $FFD2       ; prints <  (-100 is less than 100)
+no:     RTS`,
+        prints: '<',
+      },
+    ],
+    task: ['A and X hold two signed numbers (-128 to 127).', 'Set Y to 1 if A is less than X, otherwise set Y to 0.'],
+    starterCode: startWith('A and X contain signed numbers'),
+    hints: hints(
+      ['SBC cannot subtract X itself, so put X in a spare zero page byte first.', 'SEC, SBC, then BVC to skip the correction. After that, BPL means A was not less than X.'],
+      'Subtract, correct the sign if there was overflow, then test it.',
+      `        .org $C000
+        STX $FB         ; park X in memory
+        LDY #0
+        SEC
+        SBC $FB         ; A - X
+        BVC sign_ok     ; no overflow: the sign is right
+        EOR #$80        ; overflow: flip the sign
+sign_ok:
+        BPL done        ; plus: A was not less than X
+        LDY #1
+done:   RTS`,
+    ),
+    tests: [
+      { name: '5 < 10', setup: { registers: { A: 5, X: 10, Y: 9 } }, expect: { registers: { Y: 1 } } },
+      { name: '-5 < 3', setup: { registers: { A: 0xfb, X: 3 } }, expect: { registers: { Y: 1 } } },
+      { name: '3 is not below -5', setup: { registers: { A: 3, X: 0xfb, Y: 9 } }, expect: { registers: { Y: 0 } } },
+      { name: '-100 < 100', setup: { registers: { A: 0x9c, X: 100 } }, expect: { registers: { Y: 1 } } },
+      { name: '100 is not below -100', setup: { registers: { A: 100, X: 0x9c, Y: 9 } }, expect: { registers: { Y: 0 } } },
+      { name: 'equal', setup: { registers: { A: 7, X: 7, Y: 9 } }, expect: { registers: { Y: 0 } } },
     ],
   },
 ]

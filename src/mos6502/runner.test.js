@@ -71,3 +71,17 @@ describe('runChallenge', () => {
     expect(runChallenge(c, src('NOP')).results[0].failures[0]).toMatchObject({ what: 'label "table"', actual: 'no such label' })
   })
 })
+
+describe('long failures', () => {
+  const one = (expect, source) => runChallenge({ tests: [{ name: 't', expect }] }, source).results[0].failures[0]
+  it('report only the first wrong byte of a long memory check', () => {
+    const failure = one({ memory: { 0xc800: Array(20).fill(0) } }, src('LDA #1', 'STA $C803'))
+    expect(failure).toEqual({ what: 'memory at $C803 (byte 4 of 20 checked from $C800)', expected: '0', actual: '1' })
+  })
+  it('show the part of a long output around the first difference', () => {
+    const failure = one({ output: '*'.repeat(600) }, src("LDA #'*'", 'JSR $FFD2'))
+    expect(failure.what).toBe('output (first difference at character 2)')
+    expect(failure.expected).toBe(`${'*'.repeat(60)}… (600 characters)`)
+    expect(failure.actual).toBe('* (1 characters)')
+  })
+})

@@ -13,7 +13,7 @@ export default function SandboxPane({ code, onChange, result, editorKey }) {
       </div>
       <div className="flex min-h-0 min-w-0 flex-col">
         <EditorPane key={editorKey} code={code} onChange={onChange} />
-        <section aria-label="Output" className="h-[35%] min-h-0 shrink-0 overflow-auto border-t border-slate-700 bg-slate-950 p-3 md:h-72">
+        <section aria-label="Output" className="h-[35%] min-h-0 shrink-0 overflow-auto border-t border-slate-700 bg-slate-950 p-3 md:h-[min(18rem,40%)]">
           {!result && <p className="text-sm text-slate-300">Press Run to see your program&apos;s output here.</p>}
           {result?.error && (
             <div className="space-y-2">

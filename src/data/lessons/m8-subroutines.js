@@ -11,7 +11,7 @@ export default [
       { type: 'compare', high: 'def double():\n    a = a * 2\n\ndouble()', asm: '        JSR double\ndouble: ASL A\n        RTS' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDA #3
         JSR double      ; 6
         JSR double      ; 12
@@ -27,7 +27,7 @@ double: ASL A
     hints: hints(
       ['The subroutine is a label, then the instruction that doubles, then RTS. Put it after your main RTS.', 'Call it with JSR double, three times.'],
       'ASL doubles A.',
-      `        * = $C000
+      `        .org $C000
         JSR double
         JSR double
         JSR double
@@ -50,7 +50,7 @@ double: ASL A
       { type: 'text', text: 'Its main use: a subroutine often needs to change a register that its caller is still using. Push the register at the start and pull it at the end, and the caller never notices.' },
       {
         type: 'code',
-        code: `        * = $C000
+        code: `        .org $C000
         LDX #7
         TXA
         PHA             ; save X (through A)
@@ -63,11 +63,11 @@ double: ASL A
       { type: 'text', text: 'The stack pointer itself is a register, SP. `TSX` copies it into X and `TXS` sets it from X, which is how a program starts with a clean stack or looks at how much is on it. Interrupt handlers also use the stack: `SEI` and `CLI` set and clear the interrupt-disable flag, and `RTI` returns from a handler. This trainer does not model interrupts, so you will not need those yet.' },
     ],
     task: ['The subroutine clobber (in your starter code) sets A, X and Y to 0.', 'Call it, but use the stack so that A, X and Y have their original values again afterwards.'],
-    starterCode: '        * = $C000\n\n        ; A, X and Y hold values that must survive the call\n        JSR clobber\n\n        RTS\nclobber: LDA #0\n        LDX #0\n        LDY #0\n        RTS\n',
+    starterCode: '        .org $C000\n\n        ; A, X and Y hold values that must survive the call\n        JSR clobber\n\n        RTS\nclobber: LDA #0\n        LDX #0\n        LDY #0\n        RTS\n',
     hints: hints(
       ['Push all three registers before the call and pull them after, in the opposite order.', 'X and Y have no push instruction: move them through A with TXA/TYA, and back with TAX/TAY.'],
       'Push A, X, Y; call; pull Y, X, A.',
-      `        * = $C000
+      `        .org $C000
         PHA             ; save A
         TXA
         PHA             ; save X
@@ -88,6 +88,90 @@ clobber: LDA #0
     tests: [
       { name: '1, 2, 3', setup: { registers: { A: 1, X: 2, Y: 3 } }, expect: { registers: { A: 1, X: 2, Y: 3 } } },
       { name: '200, 100, 50', setup: { registers: { A: 200, X: 100, Y: 50 } }, expect: { registers: { A: 200, X: 100, Y: 50 } } },
+    ],
+  },
+  {
+    id: 'inline-data',
+    title: 'Data after the JSR',
+    module: 'Subroutines',
+    intro: 'A subroutine can read data written straight after the `JSR`, because the address on the stack points at it.',
+    content: [
+      { type: 'text', text: '`JSR` pushes the address of its own last byte, one less than the address of whatever comes next, and `RTS` adds the 1 back. So data written after a `JSR` can be found from the stack. `PLA` pulls the low byte first, then another `PLA` the high byte. Store them in zero page as a pointer and move it on by 1 to reach the data.' },
+      { type: 'text', text: 'The subroutine must then not return into the data. Leave the pointer on the last byte of the data, push it back (high byte first, then low) and `RTS`: it adds 1 and carries on just after.' },
+      {
+        type: 'code',
+        code: `        .org $C000
+        JSR say
+        .byte "HI ",0   ; the text sits right after the JSR
+        JSR say
+        .byte "THERE",0
+        RTS
+
+say:    PLA             ; low byte of the address
+        STA $FB
+        PLA             ; high byte
+        STA $FC
+        LDY #0
+next:   INC $FB         ; step the 16-bit pointer on
+        BNE read
+        INC $FC
+read:   LDA ($FB),Y
+        BEQ done        ; the pointer is now on the 0
+        JSR $FFD2
+        JMP next
+done:   LDA $FC         ; push it back, high byte first
+        PHA
+        LDA $FB
+        PHA
+        RTS             ; returns to just after the 0`,
+        prints: 'HI THERE',
+      },
+      { type: 'tip', text: 'Move the pointer past every byte of the data. Leave it one short and the processor runs a byte of your data as an instruction.' },
+    ],
+    task: ['Write a subroutine called total. After each JSR to it comes a count byte, then that many numbers. It returns their sum in A and carries on after the last number.', 'Call it with the numbers 10, 20 and 30 and store the answer at $C800. Then call it with 5 and 6, leaving that answer in A.', 'Give the first .byte line after a JSR the label first, and the other the label second, so that the tests can try other numbers.'],
+    starterCode: startWith('JSR total, then a labelled .byte count,numbers...', 'subroutines go after the RTS'),
+    requires: { call: { label: 'total', min: 2 } },
+    hints: hints(
+      ['The first call is followed by first: .byte 3,10,20,30 and the second by second: .byte 2,5,6.', 'Pull the address, step on 1 to reach the count, and put the count in X. Step on once before each number you read.', 'Keep the running sum in a third zero page byte, because A is needed to push the address back.'],
+      'Pull the pointer, add up count numbers, push the pointer back.',
+      `        .org $C000
+        JSR total
+first:  .byte 3,10,20,30
+        STA $C800       ; first answer
+        JSR total
+second: .byte 2,5,6
+        RTS
+
+total:  PLA
+        STA $FB
+        PLA
+        STA $FC
+        INC $FB         ; on to the count byte
+        BNE count
+        INC $FC
+count:  LDY #0
+        LDA ($FB),Y
+        TAX
+        STY $FD         ; the sum starts at 0
+more:   INC $FB         ; on to the next number
+        BNE add
+        INC $FC
+add:    CLC
+        LDA ($FB),Y
+        ADC $FD
+        STA $FD
+        DEX
+        BNE more
+        LDA $FC         ; pointer is on the last number
+        PHA
+        LDA $FB
+        PHA
+        LDA $FD
+        RTS`,
+    ),
+    tests: [
+      { name: '60 and 11', setup: { registers: { X: 0x5a, Y: 0x9c, C: 1 } }, expect: { registers: { A: 11 }, memory: { 0xc800: [60] } } },
+      { name: 'other numbers in the same places', setup: { memory: { first: [3, 1, 2, 3], second: [2, 100, 50] } }, expect: { registers: { A: 150 }, memory: { 0xc800: [6] } } },
     ],
   },
 ]

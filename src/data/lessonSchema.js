@@ -19,7 +19,7 @@
 //     { type: 'table', head: ['a', 'b'], rows: [['1', '2']] },
 //   ],
 //   task:        ['What the learner must do', ...],
-//   starterCode: '6502 source shown in the editor (starts with * = $C000, fails the tests)',
+//   starterCode: '6502 source shown in the editor (starts with .org $C000, fails the tests)',
 //   hints:       [...],                         // same shape as a challenge; the last one is a spoiler with the full solution
 //   requires:    { call: { label, min } },      // optional, as for challenges
 //   tests:       [{ name, setup, expect }],     // as for challenges

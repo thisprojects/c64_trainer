@@ -18,10 +18,10 @@ describe('validateChallenge', () => {
       expect(errors).toContain(part)
     }
   })
-  it('requires starter code to begin with * = $C000', () => {
+  it('requires starter code to begin with .org $C000', () => {
     const c = good()
     c.starterCode = '        LDA #1\n        RTS\n'
-    expect(validateChallenge(c)).toContain('starterCode must begin with * = $C000')
+    expect(validateChallenge(c)).toContain('starterCode must begin with .org $C000')
     c.starterCode = '  .org $C000\n RTS'
     expect(validateChallenge(c)).toEqual([])
   })
