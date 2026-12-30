@@ -4,25 +4,22 @@ The trainer has two groups of tasks. **Lessons** (the Learn tab) form a course: 
 
 ## The course
 
-The modules run in this order, and a lesson may use anything taught before it:
+The topics and their order follow the Z80 trainer, which is the source of truth. The code is idiomatic 6502, not a translation. The modules run in this order, and a lesson may use anything taught before it:
 
-1. Values and registers: `LDA`/`LDX`/`LDY`, number forms, the transfer instructions.
-2. Arithmetic and bits: `INX`/`DEX`, `CLC`/`ADC`, `SEC`/`SBC` and the carry, `AND`/`ORA`/`EOR`, shifts.
-3. Input and output: `JSR $FFD2` for characters and newlines, `JSR $BDCD` for numbers, building a line of output.
-4. Memory and data types: `STA`, addresses and named constants, zero page, `.byte`/`.word` and labels, indexing (`,X`), `INC`/`DEC` on memory.
-5. Control flow: `CMP` with `BEQ`/`BNE`, `BCS`/`BCC` for bigger and smaller, `BMI`/`BPL` for the sign, `BVS`/`BVC`/`CLV` for signed overflow, signed comparison.
-6. Loops: counting down with `DEX`/`BNE`, counting up with `CPX`, nested loops, which instructions set flags (and 16-bit counters), shift-and-add multiplication.
-7. Arrays and strings: zero-terminated strings, looping over an array, pointers with `(zp),Y`.
-8. Subroutines: `JSR`/`RTS`, the stack (`PHA`/`PLA`), saving and restoring registers, data written after a `JSR`, and a note on `TSX`/`TXS`, `SEI`/`CLI` and `RTI`.
-9. Data structures: 16-bit arithmetic, decimal mode (`SED`/`CLD`), records with a fixed stride, a queue as a linked list.
-10. Errors and debugging: guarding loops, the forgotten carry, branches that reach too far.
+1. Values and variables: loading and copying registers, number forms, variables, zero page, constants, 16-bit numbers and words.
+2. Changing values: adding, subtracting, adding and taking away one, doubling and halving, masks, setting and flipping bits.
+3. Seeing results: printing a character (`JSR $FFD2`), a number (`JSR $BDCD`) and text (`JSR $AB1E`).
+4. Conditional logic: jumps, `CMP` and branches, if/else, combined conditions, single bits.
+5. Loops: counting up, counting down with `DEX`/`BNE`, while loops, building a total, nesting.
+6. Subroutines: `JSR`/`RTS`, parameters, the stack, preserving registers.
+7. Data structures: pointers with `($FB),Y`, indexed arrays, end markers, strings, searching, maximum and minimum, lists, block copies, records, lookup and jump tables, linked lists.
 
-Not taught yet: interrupts (only named), `BIT`, `JMP (addr)`, `ROL`/`ROR` in depth, and any hardware (screen memory, sprites, sound).
+Every lesson has the same order: what it is for, numbered steps, one worked example, then any tips. The style rules are in `CLAUDE.md` and `src/data/style.test.js`.
 
 ## A lesson's shape
 
 - `content` is a list of blocks shown in order: `text` (with `` `inline code` ``), `code` (a worked example), `compare` (a high-level language beside the 6502 version: "in Python you would write this, in 6502 you write that"; the `asm` field holds the 6502 code), `tip` and `table`.
-- `task` and `starterCode` set the exercise. The task should use the idea just taught but be *slightly different* from the worked example, so it cannot be answered by copying. Say what to do; the lesson text and hints are where the how belongs.
+- `task` and `starterCode` set the exercise. The task should be as simple as the worked example: the same technique with one small change, so that it cannot be answered by copying. Say what to do; the lesson text and hints are where the how belongs.
 - `tests` are checked exactly as for challenges. Use several cases including edge cases, and set up the registers or memory the task describes.
 - **Data-type lessons make the learner create the data.** When a lesson teaches a variable, array, word, record and so on, the task says what to define ("create an array called `scores` holding 10, 20, 30, 40") and the tests look at it by label. A memory key in `setup` or `expect` can be an address (`0xC800`) or the name of a label the learner's program defines (`scores`). In `setup` a label key overwrites the learner's data before the run, so one task can be tested with several data sets; in `expect` it checks the bytes at that label. A missing label fails the test with "no such label". Pick label names that are not register names.
 - `hints` go from a pointer, to a more concrete pointer, to a final hint that is a **spoiler** (`spoiler: true`, with `body` and the full commented `code`). Every lesson has one so nobody is stuck.

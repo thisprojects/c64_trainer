@@ -124,7 +124,7 @@ describe('other ROM calls', () => {
     expect(r.m.callCounts.get(f)).toBe(2)
   })
   it('exports the real routine addresses', () => {
-    expect(ROM).toEqual({ CHROUT: 0xffd2, LINPRT: 0xbdcd })
+    expect(ROM).toEqual({ CHROUT: 0xffd2, LINPRT: 0xbdcd, STROUT: 0xab1e })
   })
 })
 
@@ -144,5 +144,23 @@ describe('registers', () => {
     const m = new Machine()
     m.poke(0xc800, [1, 2, 3])
     expect(Array.from(m.memory.slice(0xc800, 0xc803))).toEqual([1, 2, 3])
+  })
+})
+
+describe('JSR $AB1E (STROUT)', () => {
+  const show = (text) => run(`        * = $C000\n        LDA #<msg\n        LDY #>msg\n        JSR $AB1E\n        RTS\nmsg:    .byte ${text}\n`)
+
+  it('prints up to the 0 byte, and does not preserve the registers', () => {
+    const r = show('"HI",13,"YOU",0,"NOT THIS"')
+    expect(r.m.output).toBe('HI\nYOU')
+    expect(r.m.getRegisters()).toMatchObject({ A: 0, X: 0, Y: 0 })
+  })
+
+  it('also stops at a double quote, as the real routine does', () => {
+    expect(show("'A','B',34,'C',0").m.output).toBe('AB')
+  })
+
+  it('reports text with no end instead of running on', () => {
+    expect(() => show('.res 300, 65').output).toThrow()
   })
 })

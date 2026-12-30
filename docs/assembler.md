@@ -88,6 +88,7 @@ The trainer has no ROM. Two real C64 entry points are trapped and emulated:
 | --- | --- |
 | `JSR $FFD2` (CHROUT) | Prints the character whose code is in A (see below). A, X and Y are unchanged. Like the real screen routine, it returns with the carry and interrupt-disable flags clear and N and Z describing A. |
 | `JSR $BDCD` (LINPRT) | Prints the unsigned 16-bit number in A (high byte) and X (low byte) as decimal digits, with no leading space. The registers are undefined afterwards (the real routine leaves the last digit in A and the digit count in Y; the trainer zeroes them so nothing relies on that). |
+| `JSR $AB1E` (STROUT) | Prints the text whose address is in A (low byte) and Y (high byte), up to a 0 byte or a `"`. 255 characters at most: with no end in the first 256 bytes the trainer stops with an error, where the real routine never returns. The registers are undefined afterwards. |
 
 ### The character set
 
@@ -106,7 +107,7 @@ The codes are PETSCII, as on the real screen, which starts in the uppercase/grap
 
 The assembler writes `.byte "text"` as ASCII, as `ca65` does, so lower-case text in a string shows as `?` unless the program first prints 14 and converts the letters itself.
 
-`JMP $FFD2` and `JMP $BDCD` work as tail calls: the routine runs and then returns to whoever called the code that jumped to it (or ends the program if nothing is on the stack). A `JSR` or `JMP` to any other address in the C64's BASIC or KERNAL ROM areas (`$A000`-`$BFFF`, `$E000`-`$FFFF`) stops the program with an error naming the address, rather than silently running empty RAM.
+`JMP $FFD2`, `JMP $BDCD` and `JMP $AB1E` work as tail calls: the routine runs and then returns to whoever called the code that jumped to it (or ends the program if nothing is on the stack). A `JSR` or `JMP` to any other address in the C64's BASIC or KERNAL ROM areas (`$A000`-`$BFFF`, `$E000`-`$FFFF`) stops the program with an error naming the address, rather than silently running empty RAM.
 
 ## What is not modelled
 

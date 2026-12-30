@@ -67,7 +67,7 @@ test.describe('lessons', () => {
     await expect(page.getByRole('button', { name: /Previous/ })).toBeDisabled()
     await page.getByRole('button', { name: /Next/ }).click()
     await expect(page.getByRole('heading', { level: 2, name: lessons[1].title })).toBeVisible()
-    await expect(editor(page)).toContainText('A already contains a value')
+    await expect(editor(page)).toContainText('X already contains a value')
     await page.getByRole('button', { name: /Previous/ }).click()
     await expect(page.getByRole('heading', { level: 2, name: lessons[0].title })).toBeVisible()
   })
@@ -307,7 +307,7 @@ test.describe('saving', () => {
     await choose(page, 'adding')
     await setCode(page, '        * = $C000\n        CLC ; my work\n        RTS\n')
     await page.reload()
-    await expect(menu(page)).toContainText('Adding with CLC and ADC')
+    await expect(menu(page)).toContainText('Adding numbers')
     await expect(editor(page)).toContainText('my work')
   })
 

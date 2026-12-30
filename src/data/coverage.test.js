@@ -95,8 +95,8 @@ describe('instruction coverage', () => {
   })
 
   it('notices an instruction or a form that has not been taught yet', () => {
-    expect(missing('        SED', taughtUpTo(0))).toEqual(['SED'])
-    expect(missing('        LDA #1\n        SED', taughtUpTo(lessons.length - 1))).toEqual([])
+    expect(missing('        PLA', taughtUpTo(0))).toEqual(['PLA'])
+    expect(missing('        LDA #1\n        PLA', taughtUpTo(lessons.length - 1))).toEqual([])
     expect(missing('        STA $C800', taughtUpTo(0))).toContain('MEM')
     const indexing = lessons.findIndex((l) => l.id === 'indexing')
     expect(missing('        LDA table,X', taughtUpTo(indexing - 1))).toContain(',X')

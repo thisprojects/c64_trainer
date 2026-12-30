@@ -1,16 +1,20 @@
 import { Cpu6502, FLAG } from './cpu.js'
 import { hex } from './format.js'
 
-// A 6502 with 64K of RAM and two stand-ins for Commodore 64 ROM routines, each trapped here instead of running ROM
-// code (there is no ROM). Both are real entry points, and what they do here was checked by running the real ROM:
+// A 6502 with 64K of RAM and three stand-ins for Commodore 64 ROM routines, each trapped here instead of running ROM
+// code (there is no ROM). All are real entry points. CHROUT and LINPRT were checked by running the real ROM:
 //  - JSR $FFD2 (CHROUT, the KERNAL's "print a character") prints the character whose code is in A, as the C64's
 //    screen does (PETSCII, see printChar). A, X and Y come back unchanged. The screen routine ends with PLA, CLC,
 //    CLI, so the carry and interrupt-disable flags are clear and N and Z describe A.
 //  - JSR $BDCD (LINPRT, in BASIC's ROM) prints the unsigned 16-bit number in A (high byte) and X (low byte) as
 //    decimal digits, with no leading space. The real routine leaves junk in the registers, so the trainer zeroes them.
+//  - JSR $AB1E (STROUT, in BASIC's ROM) prints the text whose address is in A (low byte) and Y (high byte), up to a 0
+//    byte or a double quote. Its length is counted in one byte: with no end in the first 256 bytes the real routine
+//    never returns, so the trainer stops with an error. Junk is left in A, X and Y, so the trainer zeroes them. Taken
+//    from a disassembly of the ROM, not run against it. The zero page bytes it uses are not modelled.
 // Not modelled: the KERNAL and BASIC ROMs, the screen, the VIC-II, SID and CIA chips, the 6510's I/O port at $00/$01
 // and interrupts. All 64K is RAM. See docs/assembler.md.
-export const ROM = { CHROUT: 0xffd2, LINPRT: 0xbdcd }
+export const ROM = { CHROUT: 0xffd2, LINPRT: 0xbdcd, STROUT: 0xab1e }
 export const DEFAULT_MAX_STEPS = 200000
 export const MAX_OUTPUT = 20000 // characters kept; a runaway print loop cannot flood the page
 export const TRUNCATED_MARK = '\n[output truncated]'
@@ -64,6 +68,20 @@ export class Machine {
     else this.print('?')
   }
 
+  // JSR $AB1E: see the notes at the top of the file
+  printString(addr) {
+    const codes = []
+    for (let i = 0; i < 256; i++) {
+      const code = this.memory[(addr + i) & 0xffff]
+      if (code === 0 || code === 34) {
+        codes.forEach((c) => this.printChar(c))
+        return
+      }
+      codes.push(code)
+    }
+    throw new Error('JSR $AB1E found no 0 byte in the first 256 bytes of the text, so on a real C64 it would never return')
+  }
+
   // A JSR (or a JMP, see run) to a ROM address. Returns true when the routine is emulated (so no real call is made).
   romCall(target, cpu) {
     if (target === ROM.CHROUT) {
@@ -81,8 +99,15 @@ export class Machine {
       cpu.y = 0
       return true
     }
+    if (target === ROM.STROUT) {
+      this.printString(cpu.a | (cpu.y << 8))
+      cpu.a = 0
+      cpu.x = 0
+      cpu.y = 0
+      return true
+    }
     if (inRom(target)) {
-      throw new Error(`${hex(target, 4)} is a C64 ROM routine this trainer does not emulate (print with JSR $FFD2, or a number with JSR $BDCD)`)
+      throw new Error(`${hex(target, 4)} is a C64 ROM routine this trainer does not emulate (print with JSR $FFD2, a number with JSR $BDCD, or text with JSR $AB1E)`)
     }
     return false
   }

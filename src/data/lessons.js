@@ -4,20 +4,18 @@
 // every worked example, and check the starter code fails, so a lesson is proven solvable and
 // its examples are proven to work.
 //
-// Output uses two real Commodore 64 ROM routines: JSR $FFD2 (CHROUT) prints the character in A (13 = newline) and
-// JSR $BDCD prints the number in A (high byte) and X (low byte) as decimal digits. See docs/assembler.md.
+// Output uses three real Commodore 64 ROM routines: JSR $FFD2 (CHROUT) prints the character in A (13 = newline),
+// JSR $BDCD prints the number in A (high byte) and X (low byte) as decimal digits, and JSR $AB1E prints the
+// 0-terminated text at A (low byte) and Y (high byte). See docs/assembler.md.
 
 import values from './lessons/m1-values.js'
-import operators from './lessons/m2-operators.js'
-import io from './lessons/m3-io.js'
-import memory from './lessons/m4-memory.js'
-import control from './lessons/m5-control.js'
-import loops from './lessons/m6-loops.js'
-import arrays from './lessons/m7-arrays.js'
-import subroutines from './lessons/m8-subroutines.js'
-import structures from './lessons/m9-structures.js'
-import robust from './lessons/m10-robust.js'
+import changing from './lessons/m2-changing.js'
+import output from './lessons/m3-output.js'
+import conditions from './lessons/m4-conditions.js'
+import loops from './lessons/m5-loops.js'
+import subroutines from './lessons/m6-subroutines.js'
+import data from './lessons/m7-data.js'
 
-const lessons = [...values, ...operators, ...io, ...memory, ...control, ...loops, ...arrays, ...subroutines, ...structures, ...robust]
+const lessons = [...values, ...changing, ...output, ...conditions, ...loops, ...subroutines, ...data]
 
 export default lessons

@@ -6,6 +6,7 @@ export default function ConsolePorts() {
       <code className="block">JSR $FFD2         prints the character in A</code>
       <code className="block">LDA #13 / JSR $FFD2  prints a newline</code>
       <code className="block">JSR $BDCD         prints A (high) and X (low) as a number</code>
+      <code className="block">JSR $AB1E         prints the text at A (low) and Y (high)</code>
       <p className="mt-1">End your program with RTS (or BRK). Ctrl/Cmd+Enter runs it.</p>
       <p className="mt-1">Tab adds space inside the editor; press Esc, then Tab, to move focus out of it.</p>
       <p className="mt-1">Numbers: 42, $2A, %101010. Text: 'A' or "text" after .byte.</p>

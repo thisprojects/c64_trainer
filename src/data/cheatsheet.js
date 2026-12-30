@@ -112,6 +112,7 @@ export const MNEMONICS = [
       ['<label / >label', 'The low byte / high byte of an address.'],
       ['JSR $FFD2', 'Print the character in A. 13 is a newline. A, X and Y are kept.'],
       ['JSR $BDCD', 'Print the number in A (high byte) and X (low byte). Changes every register.'],
+      ['JSR $AB1E', 'Print the text at the address in A (low byte) and Y (high byte), up to a 0. Changes every register.'],
     ],
   },
 ]

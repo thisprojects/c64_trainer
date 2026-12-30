@@ -4,30 +4,94 @@ import { startWith, hints } from './lessons/helpers.js'
 
 const challenges = [
   {
-    id: 'even-odd',
-    title: 'Even or odd',
-    difficulty: 'beginner',
-    category: 'conditionals',
-    description: 'Programs often need to know whether a number is even or odd: alternating colours, pairing items, spotting a bad count.',
-    task: ['A holds a number.', 'Set X to 1 if the number is even, or to 0 if it is odd.'],
-    explanation: 'In binary the lowest bit of a number says whether it is odd (1) or even (0).',
-    starterCode: startWith('A already contains a number'),
-    uses: ['bit-logic', 'compare-branch'],
+    id: 'countdown',
+    title: 'Liftoff',
+    difficulty: 'intermediate',
+    category: 'loops',
+    description: 'A launch sequence counts down to zero and then makes an announcement.',
+    task: ['Print the numbers 10 down to 1, one per line.', 'Then print the word LIFTOFF! on its own line.'],
+    explanation: 'A counting loop and a piece of text are two separate jobs that run one after the other.',
+    starterCode: startWith('print 10 down to 1, one per line, then LIFTOFF!'),
+    uses: ['loop-counter', 'print-string', 'print-number', 'print-char', 'zero-page'],
     hints: hints(
-      ['Only one bit of the number matters.', 'Isolate that bit with a mask, then test whether what is left is zero.'],
-      'AND #1 leaves just the lowest bit and sets Z when it is 0, so BEQ can test it.',
+      ['JSR $BDCD changes X, so keep the counter somewhere it cannot reach.', 'Count down in zero page with DEC and BNE.'],
+      'Keep the counter in $FB, print it, and end with the word.',
       `        .org $C000
-        LDX #1          ; assume even
-        AND #1          ; keep only bit 0 (sets Z if it is 0)
-        BEQ done        ; bit 0 clear: even
-        LDX #0          ; odd
+        LDA #10
+        STA $FB         ; the counter: printing changes X
+loop:   LDX $FB         ; low byte of the number
+        LDA #0          ; high byte
+        JSR $BDCD
+        LDA #13
+        JSR $FFD2       ; newline
+        DEC $FB
+        BNE loop
+        LDA #<msg
+        LDY #>msg
+        JSR $AB1E       ; print the word
+        RTS
+msg:    .byte "LIFTOFF!",0`,
+    ),
+    tests: [{ name: 'counts down and launches', expect: { output: '10\n9\n8\n7\n6\n5\n4\n3\n2\n1\nLIFTOFF!' } }],
+  },
+  {
+    id: 'sum-to-n',
+    title: 'Sum to N',
+    difficulty: 'intermediate',
+    category: 'loops',
+    description: 'Adding up a run of numbers is a classic first loop: 1 + 2 + ... + N.',
+    task: ['X holds N, from 1 to 20.', 'Leave the sum 1 + 2 + ... + N in A.'],
+    explanation: 'ADC can only add a number or a memory byte, not a register, so the counter has to be written to memory to be added.',
+    starterCode: startWith('X holds N'),
+    uses: ['loop-counter', 'accumulate'],
+    hints: hints(
+      ['Count X down to 1, adding each value on the way.', 'Put X in a zero page byte so that ADC can add it. Clear the carry once, before the loop; the sum never overflows.'],
+      'Store X, add it, count down.',
+      `        .org $C000
+        LDA #0          ; running total
+        CLC
+loop:   STX $FB         ; park the counter where ADC can reach it
+        ADC $FB         ; total += X
+        DEX
+        BNE loop
+        RTS`,
+    ),
+    tests: [
+      { name: 'N = 1', setup: { registers: { X: 1 } }, expect: { registers: { A: 1 } } },
+      { name: 'N = 5', setup: { registers: { X: 5 } }, expect: { registers: { A: 15 } } },
+      { name: 'N = 20', setup: { registers: { X: 20 } }, expect: { registers: { A: 210 } } },
+    ],
+  },
+  {
+    id: 'multiply',
+    title: 'Multiplying by repeated addition',
+    difficulty: 'intermediate',
+    category: 'arithmetic',
+    description: 'The 6502 has no multiply instruction. One way to get the answer is to add the same number over and over.',
+    task: ['A and X hold two numbers whose product is at most 255.', 'Leave A times X in A. Either number may be 0.'],
+    explanation: 'Multiplying by 3 is adding three times. Watch out for multiplying by 0: a loop that counts down from 0 does not do nothing.',
+    starterCode: startWith('A and X hold the numbers to multiply'),
+    uses: ['loop-counter', 'accumulate', 'compare-branch'],
+    hints: hints(
+      ['Keep one number in memory, and add it to a total as many times as the other number says.', 'The count in X may be 0: check for that before the loop.'],
+      'Store A, clear the total, then add it X times.',
+      `        .org $C000
+        STA $FB         ; the number to add
+        LDA #0          ; the total
+        CPX #0
+        BEQ done        ; multiplying by 0
+        CLC
+loop:   ADC $FB
+        DEX
+        BNE loop
 done:   RTS`,
     ),
     tests: [
-      { name: '0', setup: { registers: { A: 0 } }, expect: { registers: { X: 1 } } },
-      { name: '7', setup: { registers: { A: 7 } }, expect: { registers: { X: 0 } } },
-      { name: '200', setup: { registers: { A: 200 } }, expect: { registers: { X: 1 } } },
-      { name: '255', setup: { registers: { A: 255 } }, expect: { registers: { X: 0 } } },
+      { name: '6 x 7', setup: { registers: { A: 6, X: 7 } }, expect: { registers: { A: 42 } } },
+      { name: '15 x 17', setup: { registers: { A: 15, X: 17 } }, expect: { registers: { A: 255 } } },
+      { name: 'times zero', setup: { registers: { A: 9, X: 0 } }, expect: { registers: { A: 0 } } },
+      { name: 'zero times', setup: { registers: { A: 0, X: 9 } }, expect: { registers: { A: 0 } } },
+      { name: 'times one', setup: { registers: { A: 77, X: 1 } }, expect: { registers: { A: 77 } } },
     ],
   },
   {
@@ -58,270 +122,298 @@ done:   RTS`,
     ],
   },
   {
-    id: 'absolute-value',
-    title: 'Absolute value',
+    id: 'even-odd',
+    title: 'Even or odd',
     difficulty: 'beginner',
-    category: 'arithmetic',
-    description: 'The absolute value of a number is how far it is from zero, ignoring its sign.',
-    task: ['A holds a signed number from -128 to 127 (two\'s complement).', 'Leave its absolute value in A. Treat -128 as 128 ($80).'],
-    explanation: 'To negate a two\'s complement number, flip every bit and add one.',
-    starterCode: startWith('A already contains a signed number'),
-    uses: ['sign-branch', 'bit-logic', 'adding'],
+    category: 'conditionals',
+    description: 'Programs often need to know whether a number is even or odd: alternating colours, pairing items, spotting a bad count.',
+    task: ['A holds a number.', 'Set X to 1 if the number is even, or to 0 if it is odd.'],
+    explanation: 'In binary the lowest bit of a number says whether it is odd (1) or even (0).',
+    starterCode: startWith('A already contains a number'),
+    uses: ['testing-bits', 'unsigned-compare'],
     hints: hints(
-      ['Positive numbers are already right. Only negative ones need work.', 'Negating means flipping all the bits and adding 1. Remember CLC before the ADC.'],
-      'Test the sign; for negatives, EOR #$FF then add 1.',
+      ['Only one bit of the number matters.', 'Isolate that bit with a mask, then test whether what is left is zero.'],
+      'AND #1 leaves just the lowest bit and sets Z when it is 0, so BEQ can test it.',
       `        .org $C000
-        CMP #0          ; set N from A
-        BPL done        ; positive: nothing to do
-        EOR #$FF        ; flip every bit
-        CLC
-        ADC #1          ; ...and add one
+        LDX #1          ; assume even
+        AND #1          ; keep only bit 0 (sets Z if it is 0)
+        BEQ done        ; bit 0 clear: even
+        LDX #0          ; odd
 done:   RTS`,
     ),
     tests: [
-      { name: '5', setup: { registers: { A: 5 } }, expect: { registers: { A: 5 } } },
-      { name: '-5', setup: { registers: { A: 0xfb } }, expect: { registers: { A: 5 } } },
-      { name: '0', setup: { registers: { A: 0 } }, expect: { registers: { A: 0 } } },
-      { name: '-128', setup: { registers: { A: 0x80 } }, expect: { registers: { A: 0x80 } } },
-      { name: '-1', setup: { registers: { A: 0xff } }, expect: { registers: { A: 1 } } },
+      { name: '0', setup: { registers: { A: 0 } }, expect: { registers: { X: 1 } } },
+      { name: '7', setup: { registers: { A: 7 } }, expect: { registers: { X: 0 } } },
+      { name: '200', setup: { registers: { A: 200 } }, expect: { registers: { X: 1 } } },
+      { name: '255', setup: { registers: { A: 255 } }, expect: { registers: { X: 0 } } },
     ],
   },
   {
-    id: 'countdown',
-    title: 'Liftoff',
-    difficulty: 'beginner',
-    category: 'output',
-    description: 'A countdown mixes a counting loop with text output.',
-    task: ['Print the digits 9 down to 1 on one line, then the word LIFTOFF, then a newline.', 'The output must be exactly 987654321LIFTOFF followed by a newline.'],
-    explanation: 'The digits are the numbers 9 to 1 turned into characters; the word is a string that ends in zero.',
-    starterCode: '        .org $C000\n\n        ; print 987654321LIFTOFF and a newline\n\n        RTS\nmsg:    .byte "LIFTOFF",13,0\n',
-    uses: ['loop-counter', 'strings', 'inc-dec'],
-    hints: hints(
-      ['Count X down from 9. The counter is a number; the screen needs a character.', 'Add the code for \'0\' to the number to get its digit. Then print the message with a second loop; its newline is already in the data.'],
-      'One loop for the digits, one for the text.',
-      `        .org $C000
-        LDX #9
-digits: TXA
-        CLC
-        ADC #'0'        ; turn the count into its digit
-        JSR $FFD2       ; (X is not changed)
-        DEX
-        BNE digits
-        LDX #0
-text:   LDA msg,X
-        BEQ done
-        JSR $FFD2
-        INX
-        JMP text
-done:   RTS
-msg:    .byte "LIFTOFF",13,0`,
-    ),
-    tests: [{ name: 'the full countdown', expect: { output: '987654321LIFTOFF\n' } }],
-  },
-  {
-    id: 'sum-to-n',
-    title: 'Sum to N',
-    difficulty: 'intermediate',
+    id: 'fizzbuzz',
+    title: 'FizzBuzz',
+    difficulty: 'advanced',
     category: 'loops',
-    description: 'Adding up a run of numbers is a classic first loop: 1 + 2 + ... + N.',
-    task: ['X holds N, from 1 to 20.', 'Leave the sum 1 + 2 + ... + N in A.'],
-    explanation: 'ADC can only add a number or a memory byte, not a register, so the counter has to be written to memory to be added.',
-    starterCode: startWith('X holds N'),
-    uses: ['loop-counter', 'adding', 'zero-page'],
+    description: 'The classic interview question. X holds the number N to count up to.',
+    task: ['For every number from 1 to N (inclusive), print one line.', 'If the number is divisible by 3, print FIZZ.', 'If it is divisible by 5, print BUZZ.', 'If both, print FIZZBUZZ.', 'Otherwise print the number itself.'],
+    explanation: 'FizzBuzz combines loops, conditionals and output. The 6502 has no divide instruction, which makes spotting multiples an interesting puzzle.',
+    starterCode: startWith('X = N', 'JSR $FFD2 prints A (13 = newline), JSR $AB1E prints text', 'JSR $BDCD prints a number: A = high byte, X = low byte'),
+    uses: ['loop-counter', 'compare-branch', 'subroutine', 'print-string', 'print-number', 'zero-page'],
     hints: hints(
-      ['Count X down to 1, adding each value on the way.', 'Put X in a zero page byte so that ADC can add it. Clear the carry once, before the loop; the sum never overflows.'],
-      'Store X, add it, count down.',
+      ['A counter that runs down from 3 and starts again tells you when you reach a multiple of 3.', 'The ROM routines change A, X and Y, so keep your counters in $FB to $FE.', 'Print FIZZ and BUZZ separately, so that 15 gets both.'],
+      'Two down-counters, one for 3 and one for 5.',
       `        .org $C000
-        LDA #0          ; running total
-        CLC
-loop:   STX $FB         ; park the counter where ADC can reach it
-        ADC $FB         ; total += X
-        DEX
-        BNE loop
-        RTS`,
+        STX $FC         ; N
+        LDA #1
+        STA $FB         ; the current number
+        LDA #3
+        STA $FD         ; counts down to each multiple of 3
+        LDA #5
+        STA $FE         ; and of 5
+loop:   DEC $FD
+        BNE not3
+        LDA #<fizz
+        LDY #>fizz
+        JSR $AB1E
+not3:   DEC $FE
+        BNE not5
+        LDA #5
+        STA $FE
+        LDA #<buzz
+        LDY #>buzz
+        JSR $AB1E
+        JMP eol
+not5:   LDA $FD
+        BEQ eol         ; FIZZ is already printed
+        LDX $FB
+        LDA #0
+        JSR $BDCD       ; neither: the number
+eol:    LDA $FD
+        BNE line
+        LDA #3
+        STA $FD         ; start the next three
+line:   LDA #13
+        JSR $FFD2
+        LDA $FB
+        CMP $FC         ; was that N?
+        BEQ done
+        INC $FB
+        JMP loop
+done:   RTS
+fizz:   .byte "FIZZ",0
+buzz:   .byte "BUZZ",0`,
     ),
-    tests: [
-      { name: 'N = 1', setup: { registers: { X: 1 } }, expect: { registers: { A: 1 } } },
-      { name: 'N = 5', setup: { registers: { X: 5 } }, expect: { registers: { A: 15 } } },
-      { name: 'N = 20', setup: { registers: { X: 20 } }, expect: { registers: { A: 210 } } },
-    ],
-  },
-  {
-    id: 'multiply',
-    title: 'Multiplying by repeated addition',
-    difficulty: 'intermediate',
-    category: 'arithmetic',
-    description: 'The 6502 has no multiply instruction. One way to get the answer is to add the same number over and over.',
-    task: ['A and X hold two numbers whose product is at most 255.', 'Leave A times X in A. Either number may be 0.'],
-    explanation: 'Multiplying by 3 is adding three times. Watch out for multiplying by 0: a loop that counts down from 0 does not do nothing.',
-    starterCode: startWith('A and X hold the numbers to multiply'),
-    uses: ['loop-counter', 'adding', 'guard-loops'],
-    hints: hints(
-      ['Keep one number in memory, and add it to a total as many times as the other number says.', 'The count in X may be 0: check for that before the loop.'],
-      'Store A, clear the total, then add it X times.',
-      `        .org $C000
-        STA $FB         ; the number to add
-        LDA #0          ; the total
-        CPX #0
-        BEQ done        ; multiplying by 0
-        CLC
-loop:   ADC $FB
-        DEX
-        BNE loop
-done:   RTS`,
-    ),
-    tests: [
-      { name: '6 x 7', setup: { registers: { A: 6, X: 7 } }, expect: { registers: { A: 42 } } },
-      { name: '15 x 17', setup: { registers: { A: 15, X: 17 } }, expect: { registers: { A: 255 } } },
-      { name: 'times zero', setup: { registers: { A: 9, X: 0 } }, expect: { registers: { A: 0 } } },
-      { name: 'zero times', setup: { registers: { A: 0, X: 9 } }, expect: { registers: { A: 0 } } },
-      { name: 'times one', setup: { registers: { A: 77, X: 1 } }, expect: { registers: { A: 77 } } },
-    ],
+    tests: [1, 3, 5, 15, 20, 21].map((n) => ({
+      name: `N = ${n}`,
+      setup: { registers: { X: n } },
+      expect: { output: Array.from({ length: n }, (_, i) => ((i + 1) % 3 ? '' : 'FIZZ') + ((i + 1) % 5 ? '' : 'BUZZ') || String(i + 1)).join('\n') },
+    })),
   },
   {
     id: 'fill-memory',
-    title: 'Fill a block of memory',
+    title: 'Paint the Memory',
     difficulty: 'intermediate',
     category: 'memory',
-    description: 'Filling memory with one value clears buffers and draws solid areas.',
-    task: ['A holds a value and X holds a count of at least 1.', 'Write the value to X consecutive bytes starting at address $C800.'],
-    explanation: 'An indexed store writes to an address plus a register, so counting the register down from the length walks backwards through the block.',
-    starterCode: startWith('A holds the value, X holds the count'),
-    uses: ['indexing', 'loop-counter'],
+    description: 'Clearing a screen or preparing a buffer means writing one value over a run of bytes.',
+    task: ['$FB and $FC hold an address, X holds a count (at least 1) and A holds a value.', 'Write the value into X consecutive bytes of memory, starting at that address.', 'Do not touch any byte beyond those.'],
+    explanation: 'A 6502 passes an address to code as a pointer: two bytes in zero page, low byte first.',
+    starterCode: startWith('$FB/$FC = address, X = count, A = value'),
+    uses: ['indirect-y', 'array-sum', 'field-pointers'],
     hints: hints(
-      ['Use an indexed store with X, and count X down to 1.', 'STA base,X with X = 1 writes the first byte, so use an address one below $C800.'],
-      'STA $C7FF,X writes $C800 when X is 1.',
+      ['Y can index from the pointer while X counts.', 'STA ($FB),Y writes through the pointer.'],
+      'Store, move on, count down.',
       `        .org $C000
-loop:   STA $C7FF,X     ; X = 1 writes the first byte
+        LDY #0
+loop:   STA ($FB),Y     ; write through the pointer
+        INY
         DEX
         BNE loop
         RTS`,
     ),
     tests: [
-      { name: '3 bytes', setup: { registers: { A: 0xaa, X: 3 } }, expect: { memory: { 0xc800: [0xaa, 0xaa, 0xaa, 0] } } },
-      { name: '1 byte', setup: { registers: { A: 7, X: 1 } }, expect: { memory: { 0xc800: [7, 0] } } },
-      { name: '10 bytes', setup: { registers: { A: 1, X: 10 } }, expect: { memory: { 0xc800: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0] } } },
+      { name: 'fill 5 bytes', setup: { registers: { A: 7, X: 5 }, memory: { 0xfb: [0, 200], 0xc800: [0, 0, 0, 0, 0, 9] } }, expect: { memory: { 0xc800: [7, 7, 7, 7, 7, 9] } } },
+      { name: 'fill 1 byte', setup: { registers: { A: 3, X: 1 }, memory: { 0xfb: [0, 201], 0xc900: [0, 8] } }, expect: { memory: { 0xc900: [3, 8] } } },
+    ],
+  },
+  {
+    id: 'sum-array',
+    title: 'Array Total',
+    difficulty: 'intermediate',
+    category: 'memory',
+    description: 'An array of bytes is stored in memory.',
+    task: ['$FB and $FC hold the address of the first element and X holds the number of elements (at least 1).', 'Leave the sum of all the elements in A.', 'The total never exceeds 255.'],
+    explanation: 'Arrays are just consecutive bytes in memory, and a program reaches them through addresses.',
+    starterCode: startWith('$FB/$FC = array address, X = length'),
+    uses: ['indirect-y', 'array-sum', 'accumulate'],
+    hints: hints(
+      ['Start the total at 0 and add one element on each pass.', 'ADC ($FB),Y adds the byte at the pointer plus Y.'],
+      'Add through the pointer, counting down in X.',
+      `        .org $C000
+        LDY #0
+        LDA #0
+loop:   CLC
+        ADC ($FB),Y
+        INY
+        DEX
+        BNE loop
+        RTS`,
+    ),
+    tests: [
+      { name: 'five numbers', setup: { registers: { X: 5 }, memory: { 0xfb: [0, 200], 0xc800: [1, 2, 3, 4, 5] } }, expect: { registers: { A: 15 } } },
+      { name: 'three numbers', setup: { registers: { X: 3 }, memory: { 0xfb: [0, 200], 0xc800: [10, 20, 30] } }, expect: { registers: { A: 60 } } },
+      { name: 'one number', setup: { registers: { X: 1 }, memory: { 0xfb: [0, 200], 0xc800: [99] } }, expect: { registers: { A: 99 } } },
+    ],
+  },
+  {
+    id: 'largest-in-array',
+    title: 'King of the Array',
+    difficulty: 'intermediate',
+    category: 'memory',
+    description: 'An array of unsigned bytes is stored in memory.',
+    task: ['$FB and $FC hold the address of the first element and X holds the number of elements (at least 1).', 'Leave the largest element in A.'],
+    explanation: 'Searching an array for an extreme value combines a loop over memory with a comparison on every element.',
+    starterCode: startWith('$FB/$FC = array address, X = length'),
+    uses: ['indirect-y', 'max-min'],
+    hints: hints(
+      ['Keep the largest so far in A, starting at 0.', 'CMP ($FB),Y compares it with an element without moving either.'],
+      'Replace A whenever an element is bigger.',
+      `        .org $C000
+        LDY #0
+        LDA #0          ; the best so far
+loop:   CMP ($FB),Y
+        BCS keep        ; not bigger
+        LDA ($FB),Y
+keep:   INY
+        DEX
+        BNE loop
+        RTS`,
+    ),
+    tests: [
+      { name: 'mixed values', setup: { registers: { X: 4 }, memory: { 0xfb: [0, 200], 0xc800: [3, 9, 2, 7] } }, expect: { registers: { A: 9 } } },
+      { name: 'single value', setup: { registers: { X: 1 }, memory: { 0xfb: [0, 200], 0xc800: [5] } }, expect: { registers: { A: 5 } } },
+      { name: 'large value', setup: { registers: { X: 3 }, memory: { 0xfb: [0, 200], 0xc800: [1, 200, 3] } }, expect: { registers: { A: 200 } } },
+      { name: 'largest last', setup: { registers: { X: 3 }, memory: { 0xfb: [0, 200], 0xc800: [1, 2, 250] } }, expect: { registers: { A: 250 } } },
     ],
   },
   {
     id: 'count-zeros',
-    title: 'Count the zeros',
+    title: 'Zero Hunt',
     difficulty: 'intermediate',
     category: 'memory',
-    description: 'Counting how many array elements meet a condition is one of the most common array jobs.',
-    task: ['The array at label table has X bytes (at least 1).', 'Leave the number of bytes equal to zero in Y.'],
-    explanation: 'The load instructions set the zero flag from the byte they fetch, so you can test each element as you read it.',
-    starterCode: '        .org $C000\n\n        ; X holds the length of the table\n\n        RTS\ntable:  .res 10\n',
-    uses: ['array-sum', 'compare-branch', 'inc-dec'],
+    description: 'Counting how often something appears is a common job on a block of data.',
+    task: ['$FB and $FC hold the address of the first element and X holds the number of elements (at least 1).', 'Leave the number of elements equal to zero in Y.'],
+    explanation: 'A count starts at nothing and grows each time the thing you want is found.',
+    starterCode: startWith('$FB/$FC = array address, X = length'),
+    uses: ['indirect-y', 'array-sum', 'compare-branch'],
     hints: hints(
-      ['Walk the table with X. Count the zeros in Y.', 'LDA sets Z when the byte is 0, so BNE can skip the INY for non-zero bytes.'],
-      'Load, BNE past INY, count down.',
+      ['Y is needed for the answer at the end, so keep the count in zero page while Y indexes.', 'LDA sets Z, so no compare is needed to spot a zero.'],
+      'Index with Y, count in $FD, and load the count at the end.',
       `        .org $C000
-        LDY #0          ; zeros found
-loop:   LDA table-1,X
+        LDY #0
+        STY $FD         ; zeros found
+loop:   LDA ($FB),Y
         BNE skip        ; not zero
-        INY
-skip:   DEX
+        INC $FD
+skip:   INY
+        DEX
         BNE loop
-        RTS
-table:  .res 10`,
+        LDY $FD         ; the answer
+        RTS`,
     ),
     tests: [
-      { name: 'some zeros', setup: { registers: { X: 6 }, memory: { table: [0, 5, 0, 0, 9, 1] } }, expect: { registers: { Y: 3 } } },
-      { name: 'no zeros', setup: { registers: { X: 3 }, memory: { table: [1, 2, 3] } }, expect: { registers: { Y: 0 } } },
-      { name: 'all zeros', setup: { registers: { X: 4 }, memory: { table: [0, 0, 0, 0] } }, expect: { registers: { Y: 4 } } },
+      { name: 'three zeros', setup: { registers: { X: 5 }, memory: { 0xfb: [0, 200], 0xc800: [0, 5, 0, 7, 0] } }, expect: { registers: { Y: 3 } } },
+      { name: 'no zeros', setup: { registers: { X: 3 }, memory: { 0xfb: [0, 200], 0xc800: [1, 2, 3] } }, expect: { registers: { Y: 0 } } },
+      { name: 'all zeros', setup: { registers: { X: 4 }, memory: { 0xfb: [0, 200], 0xc800: [0, 0, 0, 0] } }, expect: { registers: { Y: 4 } } },
+      { name: 'one element', setup: { registers: { X: 1 }, memory: { 0xfb: [0, 200], 0xc800: [0] } }, expect: { registers: { Y: 1 } } },
     ],
   },
   {
     id: 'string-length',
-    title: 'String length',
+    title: 'How Long Is a String?',
     difficulty: 'intermediate',
     category: 'memory',
-    description: 'Strings that end in a zero have no stored length. To find it you have to count.',
-    task: ['The zero-terminated string at label msg is up to 100 characters.', 'Leave its length (not counting the zero) in X.'],
-    explanation: 'Step along the string until you meet the zero; the number of steps taken is the length.',
-    starterCode: '        .org $C000\n\n        ; leave the length of msg in X\n\n        RTS\nmsg:    .byte "RETRO",0\n',
-    uses: ['strings', 'inc-dec'],
+    description: 'Text is usually stored with a zero byte to mark where it ends, so its length has to be counted.',
+    task: ['$FB and $FC hold the address of the first character.', 'Leave the length of the string (not counting the zero byte) in Y.', 'The string is shorter than 256 characters.'],
+    explanation: 'Nothing records the length of such a string. Only the zero shows where it stops.',
+    starterCode: startWith('$FB/$FC = string address, terminated by a 0 byte'),
+    uses: ['indirect-y', 'strings'],
     hints: hints(
-      ['Use X as both the index and the answer.', 'LDA msg,X reads the byte; stop when it is zero, otherwise INX and look again.'],
-      'X counts up until the load finds a 0.',
+      ['Walk along the string until you read a 0.', 'Y can be both the index and the length.'],
+      'Step Y until the byte at the pointer plus Y is 0.',
       `        .org $C000
-        LDX #0
-loop:   LDA msg,X
-        BEQ done        ; found the end
-        INX
+        LDY #0
+loop:   LDA ($FB),Y
+        BEQ done        ; reached the 0
+        INY
         JMP loop
-done:   RTS
-msg:    .byte "RETRO",0`,
+done:   RTS`,
     ),
     tests: [
-      { name: 'RETRO', expect: { registers: { X: 5 } } },
-      { name: 'empty string', setup: { memory: { msg: [0] } }, expect: { registers: { X: 0 } } },
-      { name: 'two letters', setup: { memory: { msg: [72, 73, 0] } }, expect: { registers: { X: 2 } } },
+      { name: 'HELLO', setup: { memory: { 0xfb: [0, 200], 0xc800: [72, 69, 76, 76, 79, 0] } }, expect: { registers: { Y: 5 } } },
+      { name: 'empty', setup: { memory: { 0xfb: [0, 200], 0xc800: [0] } }, expect: { registers: { Y: 0 } } },
+      { name: 'another address', setup: { memory: { 0xfb: [16, 201], 0xc910: [65, 66, 0] } }, expect: { registers: { Y: 2 } } },
     ],
   },
   {
-    id: 'popcount',
-    title: 'Count the set bits',
-    difficulty: 'intermediate',
-    category: 'arithmetic',
-    description: 'Counting the 1 bits in a byte (its "population count") is used in checksums and bitmaps.',
-    task: ['A holds a byte.', 'Leave the number of bits that are 1 in X.'],
-    explanation: 'A shift moves the lowest bit into the carry flag, where a branch can test it. Stop when nothing is left.',
-    starterCode: startWith('A already contains a byte'),
-    uses: ['shifts', 'unsigned-compare', 'inc-dec'],
+    id: 'swap-registers',
+    title: 'Switcheroo',
+    difficulty: 'beginner',
+    category: 'basics',
+    description: 'X and Y hold different values.',
+    task: ['Swap the values of X and Y.', 'You may use A and $FB as scratch space.'],
+    explanation: 'Overwriting a register destroys what it held, so the order of your copies matters. The 6502 has no instruction that copies X to Y directly.',
+    starterCode: startWith('X and Y contain values'),
+    uses: ['copying-registers', 'zero-page'],
     hints: hints(
-      ['Shift A right one bit at a time. The bit that falls out goes into the carry.', 'Add 1 to X when the carry is set. Stop when A is 0: but INX also changes the zero flag, so compare A with 0 after it.'],
-      'LSR, BCC past INX, CMP #0, repeat while not zero.',
+      ['A value must wait somewhere safe while the other one moves.', 'TXA and STY keep both values, one in A and one in memory.'],
+      'One value waits in A and the other in $FB.',
       `        .org $C000
-        LDX #0
-loop:   LSR A           ; lowest bit into the carry
-        BCC skip
-        INX             ; it was a 1
-skip:   CMP #0          ; anything left? (INX changed Z, so ask again)
-        BNE loop
+        TXA             ; A = old X
+        STY $FB         ; $FB = old Y
+        LDX $FB         ; X = old Y
+        TAY             ; Y = old X
         RTS`,
     ),
-    tests: [
-      { name: '0', setup: { registers: { A: 0 } }, expect: { registers: { X: 0 } } },
-      { name: '$FF', setup: { registers: { A: 0xff } }, expect: { registers: { X: 8 } } },
-      { name: '%10110100', setup: { registers: { A: 0xb4 } }, expect: { registers: { X: 4 } } },
-      { name: '$80', setup: { registers: { A: 0x80 } }, expect: { registers: { X: 1 } } },
-    ],
+    tests: [[1, 2], [255, 0]].map(([x, y]) => ({
+      name: `${x} and ${y}`,
+      setup: { registers: { X: x, Y: y } },
+      expect: { registers: { X: y, Y: x } },
+    })),
   },
   {
-    id: 'big-sum',
-    title: 'A sum that does not fit in a byte',
-    difficulty: 'advanced',
-    category: 'arithmetic',
-    description: 'Totals quickly outgrow 255. Adding many bytes needs a 16-bit total.',
-    task: ['The array at label table has X bytes (at least 1, at most 100).', 'Store the sum of all the bytes as a 16-bit number at $C900 (low byte) and $C901 (high byte).'],
-    explanation: 'When a byte-sized addition overflows, the carry flag is set. Carry it into the high byte of the total.',
-    starterCode: '        .org $C000\n\n        ; X holds the length of the table\n\n        RTS\ntable:  .res 100\n',
-    uses: ['sixteen-bit', 'array-sum', 'inc-dec-memory'],
+    id: 'reverse-string',
+    title: 'Mirror, Mirror',
+    difficulty: 'intermediate',
+    category: 'memory',
+    description: 'A row of bytes is stored in memory. Turn it back to front.',
+    task: ['$FB and $FC hold the address of the first byte and X holds the number of bytes (1 to 100).', 'Reverse the order of those bytes in memory.', 'Do not touch any byte outside them.'],
+    explanation: 'Memory can be read and written in any order.',
+    starterCode: startWith('$FB/$FC = address of the bytes, X = how many'),
+    uses: ['indirect-y', 'array-sum', 'stack', 'field-pointers'],
     hints: hints(
-      ['Keep the 16-bit total in memory at $C900/$C901 and clear it first.', 'For each element: add it to the low byte; if that sets the carry, add 1 to the high byte.'],
-      'ADC into the low byte, and INC the high byte when the carry is set.',
+      ['The last value pushed on the stack is the first one pulled.', 'Push every byte, then pull them back from the start.'],
+      'The stack reverses the order for you.',
       `        .org $C000
-        LDA #0
-        STA $C900       ; low byte of the total
-        STA $C901       ; high byte
-loop:   LDA table-1,X
-        CLC
-        ADC $C900
-        STA $C900
-        BCC skip        ; no overflow
-        INC $C901       ; carry into the high byte
-skip:   DEX
-        BNE loop
-        RTS
-table:  .res 100`,
+        STX $FD         ; keep the count
+        LDY #0
+save:   LDA ($FB),Y
+        PHA             ; push each byte
+        INY
+        DEX
+        BNE save
+        LDY #0
+        LDX $FD
+back:   PLA             ; the last one comes out first
+        STA ($FB),Y
+        INY
+        DEX
+        BNE back
+        RTS`,
     ),
-    tests: [
-      { name: 'small total', setup: { registers: { X: 3 }, memory: { table: [1, 2, 3] } }, expect: { memory: { 0xc900: [6, 0] } } },
-      { name: 'overflows a byte', setup: { registers: { X: 4 }, memory: { table: [200, 200, 100, 55] } }, expect: { memory: { 0xc900: [0x2b, 0x02] } } },
-      { name: 'ten bytes of 200', setup: { registers: { X: 10 }, memory: { table: [200, 200, 200, 200, 200, 200, 200, 200, 200, 200] } }, expect: { memory: { 0xc900: [0xd0, 0x07] } } },
-    ],
+    tests: [[[72, 69, 76, 76, 79], 200], [[1, 2, 3, 4], 201], [[7], 202]].map(([data, page]) => ({
+      name: `${data.length} byte(s)`,
+      setup: { registers: { X: data.length }, memory: { 0xfb: [0, page], [page * 256]: [...data, 238] } },
+      expect: { memory: { [page * 256]: [...[...data].reverse(), 238] } },
+    })),
   },
   {
     id: 'gcd',
@@ -332,7 +424,7 @@ table:  .res 100`,
     task: ['A and X hold two numbers, both at least 1.', 'Leave their greatest common divisor in A.'],
     explanation: 'Repeatedly subtract the smaller number from the larger. When they become equal, that value is the answer.',
     starterCode: startWith('A and X hold the two numbers'),
-    uses: ['unsigned-compare', 'subtracting', 'zero-page', 'strings'],
+    uses: ['unsigned-compare', 'subtracting', 'zero-page', 'while-loops'],
     hints: hints(
       ['Keep one number in A and the other in a zero page byte. Compare them.', 'If A is bigger subtract the byte from A. If it is smaller subtract A from the byte. Stop when they are equal.'],
       'Compare, subtract the smaller from the larger, repeat until equal.',
@@ -361,6 +453,42 @@ done:   RTS`,
     ],
   },
   {
+    id: 'big-multiply',
+    title: 'Big Multiply',
+    difficulty: 'advanced',
+    category: 'arithmetic',
+    description: 'Multiplying two bytes can give an answer that needs sixteen bits.',
+    task: ['X and Y each hold a number from 0 to 255.', 'Store X multiplied by Y as a 16-bit number at $C800 (low byte) and $C801 (high byte).'],
+    explanation: 'The largest answer is 255 * 255 = 65025, which does not fit in a byte. The 6502 has no multiply instruction.',
+    starterCode: startWith('X and Y contain numbers from 0 to 255'),
+    uses: ['sixteen-bit', 'loop-counter', 'compare-branch'],
+    hints: hints(
+      ['Add one number to a 16-bit total, as many times as the other says.', 'A carry out of the low byte must go into the high byte. Either number may be 0.'],
+      'Repeated addition into a 16-bit total.',
+      `        .org $C000
+        STX $FB         ; the number to add
+        LDA #0
+        STA $C800       ; total = 0
+        STA $C801
+        TYA
+        BEQ done        ; nothing to add
+loop:   CLC
+        LDA $C800
+        ADC $FB
+        STA $C800
+        BCC next
+        INC $C801       ; carry into the high byte
+next:   DEY
+        BNE loop
+done:   RTS`,
+    ),
+    tests: [[3, 4], [200, 200], [255, 255], [0, 77], [9, 0], [1, 255]].map(([x, y]) => ({
+      name: `${x} * ${y}`,
+      setup: { registers: { X: x, Y: y }, memory: { 0xc800: [170, 170] } },
+      expect: { memory: { 0xc800: [(x * y) & 255, (x * y) >> 8] } },
+    })),
+  },
+  {
     id: 'fibonacci',
     title: 'Fibonacci numbers',
     difficulty: 'advanced',
@@ -369,7 +497,7 @@ done:   RTS`,
     task: ['Print the first 10 Fibonacci numbers (1 1 2 3 5 8 13 21 34 55), each followed by a space.'],
     explanation: 'The routine that prints a number is free to change every register, so any value you still need, including the loop counter, has to live in memory.',
     starterCode: startWith('print the first ten Fibonacci numbers'),
-    uses: ['building-output', 'inc-dec-memory', 'stack'],
+    uses: ['loop-counter', 'accumulate', 'print-number', 'print-char', 'zero-page'],
     hints: hints(
       ['Keep the two latest numbers and the loop counter in zero page bytes: printing a number changes A, X and Y.', 'Each time round: print the newer number, then work out the next from the two.'],
       'Two zero page bytes for the pair, one for the counter.',
@@ -407,18 +535,17 @@ loop:   LDX $FC
     task: ['A holds a number from 2 to 100.', 'Set X to 1 if it is prime, or to 0 if it is not.'],
     explanation: 'There is no divide instruction, so find a remainder by subtracting the divisor until what is left is smaller than it.',
     starterCode: startWith('A already contains a number from 2 to 100'),
-    uses: ['unsigned-compare', 'subtracting', 'zero-page', 'count-up', 'strings'],
+    uses: ['while-loops', 'nested-loops', 'compare-branch', 'unsigned-compare'],
     hints: hints(
       ['Try every divisor from 2 up to one less than the number. If one divides exactly, the number is not prime.', 'To test a divisor, subtract it from the number over and over until the number is smaller than the divisor. A remainder of 0 means it divides exactly.'],
       'Trial division, with the remainder found by repeated subtraction.',
       `        .org $C000
         STA $FB         ; the number being tested
-        LDX #1          ; assume prime
-        LDY #2          ; the divisor to try
-try:    CPY $FB
-        BEQ done        ; tried everything below the number: prime
+        LDX #2          ; the divisor to try
+try:    CPX $FB
+        BEQ prime       ; tried everything below the number
+        STX $FC
         LDA $FB
-        STY $FC
 rem:    CMP $FC
         BCC remdone     ; A < divisor: A is the remainder
         SEC
@@ -426,10 +553,13 @@ rem:    CMP $FC
         JMP rem
 remdone: CMP #0
         BEQ composite   ; divides exactly
-        INY
+        INX
         JMP try
-composite: LDX #0
-done:   RTS`,
+prime:  LDX #1
+        RTS
+composite:
+        LDX #0
+        RTS`,
     ),
     tests: [
       { name: '2', setup: { registers: { A: 2 } }, expect: { registers: { X: 1 } } },
@@ -440,218 +570,76 @@ done:   RTS`,
     ],
   },
   {
-    id: 'xor-checksum',
-    title: 'Has it changed?',
+    id: 'record-total',
+    title: 'Stock Take',
     difficulty: 'intermediate',
     category: 'memory',
-    description: 'A checksum boils a block of bytes down to a single byte, so a program can tell later whether the block has changed.',
-    task: ['Zero page $FB and $FC hold a pointer to a block, and X holds its length (1 to 255).', 'Leave in A the exclusive OR of all the bytes in the block.'],
-    explanation: 'If any one byte of the block changes, the result changes too.',
-    starterCode: startWith('$FB/$FC point to the block, X holds its length'),
-    uses: ['indirect-y', 'bit-logic'],
+    description: 'How many items are on the shelves altogether?',
+    task: ['Create a block called stock holding three records, each three bytes: an id, a quantity and a price. The records are (1, 5, 100), (2, 7, 50) and (3, 0, 10).', 'Put the sum of all the quantities (the second byte of each record) into A. The total fits in a byte.'],
+    explanation: 'Records follow one another in memory with no gaps between them.',
+    starterCode: startWith('define the block stock (id, quantity, price) after RTS'),
+    uses: ['records', 'record-lists'],
     hints: hints(
-      ['Keep a running value in A, starting at 0.', 'EOR works through a pointer too: EOR ($FB),Y.'],
-      'EOR each byte into A.',
+      ['X can hold the offset of the current record.', 'stock+1,X is the quantity of the record that starts at X.'],
+      'Add the quantity of each record, three bytes apart.',
       `        .org $C000
-        LDY #0
-        LDA #0          ; start from 0
-next:   EOR ($FB),Y
-        INY
-        DEX
-        BNE next
-        RTS`,
-    ),
-    tests: [
-      { name: 'five bytes', setup: { registers: { X: 5, A: 0xa9, Y: 0x5a }, memory: { 0xfb: [0x00, 0xc8], 0xc800: [23, 4, 91, 17, 60] } }, expect: { registers: { A: 101 } } },
-      { name: 'one byte', setup: { registers: { X: 1 }, memory: { 0xfb: [0x00, 0xc8], 0xc800: [200, 99] } }, expect: { registers: { A: 200 } } },
-      { name: 'pairs cancel', setup: { registers: { X: 4 }, memory: { 0xfb: [0x10, 0xc9], 0xc910: [7, 7, 255, 255, 3] } }, expect: { registers: { A: 0 } } },
-    ],
-  },
-  {
-    id: 'digit-value',
-    title: 'Is that a digit?',
-    difficulty: 'intermediate',
-    category: 'subroutines',
-    description: 'Typed text arrives as characters. Before doing sums with it, a program must turn digit characters into numbers and reject everything else.',
-    task: ['Complete the subroutine to_digit. It is given a character in A.', 'For a digit, 0 to 9, return its value in A with the carry clear.', 'For anything else, return with the carry set. A may then hold anything.', 'Leave the main program as it is: it puts 1 in X when the carry is set.'],
-    explanation: 'The character for a digit is not the number it stands for. A flag is a convenient way for a subroutine to say that its input was no good.',
-    starterCode: `        .org $C000
-        JSR to_digit
-        LDX #0          ; LDX leaves the carry alone
-        BCC done
-        LDX #1          ; carry was set: not a digit
-done:   RTS
-to_digit:
-        ; your code here
-        RTS
-`,
-    uses: ['subroutine', 'unsigned-compare', 'subtracting'],
-    hints: hints(
-      ['The digit characters are in a row, starting at \'0\'. Subtracting that code turns them into 0 to 9.', 'A character below \'0\' wraps round to a large number, so a single test can reject everything that is not a digit.', 'CMP #10 leaves the carry clear below 10 and set from 10 upwards, which is the way round you need.'],
-      'Subtract the code for \'0\', then let CMP #10 set the carry.',
-      `        .org $C000
-        JSR to_digit
         LDX #0
-        BCC done
-        LDX #1
-done:   RTS
-
-to_digit:
-        SEC
-        SBC #'0'        ; '0' to '9' become 0 to 9
-        CMP #10         ; carry set unless 0 to 9 (below '0' wrapped round)
-        RTS`,
-    ),
-    tests: [
-      { name: 'the character 7', setup: { registers: { A: 55 } }, expect: { registers: { A: 7, X: 0 } } },
-      { name: 'the character 0', setup: { registers: { A: 48 } }, expect: { registers: { A: 0, X: 0 } } },
-      { name: 'the character 9', setup: { registers: { A: 57 } }, expect: { registers: { A: 9, X: 0 } } },
-      { name: '/ is just below', setup: { registers: { A: 47 } }, expect: { registers: { X: 1 } } },
-      { name: ': is just above', setup: { registers: { A: 58 } }, expect: { registers: { X: 1 } } },
-      { name: 'the letter X', setup: { registers: { A: 88 } }, expect: { registers: { X: 1 } } },
-    ],
-  },
-  {
-    id: 'divide-16',
-    title: 'Long division',
-    difficulty: 'advanced',
-    category: 'arithmetic',
-    description: 'Divide a 16-bit number by an 8-bit one.',
-    task: ['A number is at $C800 (low byte) and $C801 (high byte), and a divisor from 1 to 255 is at $C802.', 'Leave the whole-number answer at $C800/$C801 and the remainder in A.'],
-    explanation: 'The 6502 has no divide instruction. The answer can need all sixteen bits.',
-    starterCode: startWith('the number is at $C800/$C801, the divisor at $C802'),
-    uses: ['shift-multiply', 'unsigned-compare'],
-    hints: hints(
-      ['Subtracting the divisor over and over and counting works. A much faster way is long division in binary, one bit at a time, sixteen times.', 'ASL and ROL push the top bit of the number into the carry, and another ROL takes it into the remainder in A. The empty bottom bit of the number is where the next bit of the answer goes.', 'If the remainder passed 255 (carry set after ROL A) or is at least the divisor, subtract the divisor and set the bottom bit with INC.'],
-      'Sixteen steps of binary long division. The answer builds up where the number was.',
-      `        .org $C000
-        LDA #0          ; the remainder
-        LDX #16         ; one step for each bit
-step:   ASL $C800       ; top bit of the number into carry...
-        ROL $C801
-        ROL A           ; ...and into the remainder
-        BCS take        ; past 255: the divisor fits
-        CMP $C802
-        BCC next        ; too small: this answer bit is 0
-take:   SBC $C802       ; the carry is set either way
-        INC $C800       ; this answer bit is 1
-next:   DEX
-        BNE step
-        RTS`,
-    ),
-    tests: [
-      { name: '1000 / 7', setup: { registers: { A: 0xa9, X: 0x5a }, memory: { 0xc800: [0xe8, 0x03, 7] } }, expect: { registers: { A: 6 }, memory: { 0xc800: [142, 0] } } },
-      { name: '65535 / 255', setup: { memory: { 0xc800: [0xff, 0xff, 255] } }, expect: { registers: { A: 0 }, memory: { 0xc800: [0x01, 0x01] } } },
-      { name: 'smaller than the divisor', setup: { memory: { 0xc800: [5, 0, 9] } }, expect: { registers: { A: 5 }, memory: { 0xc800: [0, 0] } } },
-      { name: '65000 / 254', setup: { memory: { 0xc800: [0xe8, 0xfd, 254] } }, expect: { registers: { A: 230 }, memory: { 0xc800: [255, 0] } } },
-      { name: '999 / 200', setup: { memory: { 0xc800: [0xe7, 0x03, 200] } }, expect: { registers: { A: 199 }, memory: { 0xc800: [4, 0] } } },
-      { name: '40000 / 4', setup: { memory: { 0xc800: [0x40, 0x9c, 4] } }, expect: { registers: { A: 0 }, memory: { 0xc800: [0x10, 0x27] } } },
-    ],
-  },
-  {
-    id: 'add-unique',
-    title: 'No duplicates',
-    difficulty: 'advanced',
-    category: 'memory',
-    description: 'Keep a list in which every value appears only once.',
-    task: ['The byte at $C800 is the length of a list, and the entries start at $C801. The list holds at most 8.', 'If the value in A is not in the list, add it to the end and update the length.', 'Put 1 in X if the value is new but the list is full. Otherwise put 0 in X.'],
-    explanation: 'A list that grows needs both a length and a limit, and an empty list is worth thinking about on its own.',
-    starterCode: startWith('A = value, length at $C800, entries from $C801'),
-    uses: ['indexing', 'inc-dec-memory', 'unsigned-compare', 'guard-loops'],
-    hints: hints(
-      ['Search the list first, and only add if the value is missing.', 'With the length in X, CMP $C800,X looks at the last entry, and counting X down reaches the first. Skip the search when the list is empty.', 'The first free slot is at $C801 plus the length. Check the length against 8 before you write there.'],
-      'Search unless empty, then check for room and append.',
-      `        .org $C000
-        LDX $C800       ; the length
-        BEQ append      ; empty: nothing to search
-look:   CMP $C800,X
-        BEQ there       ; already in the list
-        DEX
-        BNE look
-append: LDX $C800
-        CPX #8
-        BCS full
-        STA $C801,X     ; the first free slot
-        INC $C800       ; one more entry
-there:  LDX #0
+        LDA #0
+loop:   CLC
+        ADC stock+1,X   ; this record's quantity
+        INX
+        INX
+        INX             ; the next record
+        CPX #9
+        BNE loop
         RTS
-full:   LDX #1
-        RTS`,
+stock:  .byte 1,5,100
+        .byte 2,7,50
+        .byte 3,0,10`,
     ),
     tests: [
-      { name: 'new value, with the same byte left just past the list', setup: { registers: { A: 7 }, memory: { 0xc800: [2, 4, 9, 7, 0] } }, expect: { registers: { X: 0 }, memory: { 0xc800: [3, 4, 9, 7, 0] } } },
-      { name: 'first entry', setup: { registers: { A: 5 }, memory: { 0xc800: [0, 0, 0] } }, expect: { registers: { X: 0 }, memory: { 0xc800: [1, 5, 0] } } },
-      { name: 'empty list with an old value left behind', setup: { registers: { A: 5 }, memory: { 0xc800: [0, 5, 0] } }, expect: { registers: { X: 0 }, memory: { 0xc800: [1, 5, 0] } } },
-      { name: 'new value', setup: { registers: { A: 7 }, memory: { 0xc800: [2, 4, 9, 0, 0] } }, expect: { registers: { X: 0 }, memory: { 0xc800: [3, 4, 9, 7, 0] } } },
-      { name: 'already there, at the front', setup: { registers: { A: 4 }, memory: { 0xc800: [2, 4, 9, 0] } }, expect: { registers: { X: 0 }, memory: { 0xc800: [2, 4, 9, 0] } } },
-      { name: 'already there', setup: { registers: { A: 9 }, memory: { 0xc800: [2, 4, 9, 0] } }, expect: { registers: { X: 0 }, memory: { 0xc800: [2, 4, 9, 0] } } },
-      { name: 'full', setup: { registers: { A: 20 }, memory: { 0xc800: [8, 1, 2, 3, 4, 5, 6, 7, 8, 0] } }, expect: { registers: { X: 1 }, memory: { 0xc800: [8, 1, 2, 3, 4, 5, 6, 7, 8, 0] } } },
-      { name: 'full, but already there', setup: { registers: { A: 8 }, memory: { 0xc800: [8, 1, 2, 3, 4, 5, 6, 7, 8, 0] } }, expect: { registers: { X: 0 }, memory: { 0xc800: [8, 1, 2, 3, 4, 5, 6, 7, 8, 0] } } },
+      { name: 'the shop stock', expect: { registers: { A: 12 } } },
+      { name: 'one of each', setup: { memory: { stock: [1, 1, 9, 2, 1, 9, 3, 1, 9] } }, expect: { registers: { A: 3 } } },
+      { name: 'empty shelves', setup: { memory: { stock: [1, 0, 9, 2, 0, 9, 3, 0, 9] } }, expect: { registers: { A: 0 } } },
+      { name: 'total of 255', setup: { memory: { stock: [1, 100, 0, 2, 100, 0, 3, 55, 0] } }, expect: { registers: { A: 255 } } },
     ],
   },
   {
-    id: 'bcd-add',
-    title: 'The high score',
-    difficulty: 'advanced',
-    category: 'arithmetic',
-    description: 'Game scores are often kept as decimal digits, two to a byte, so they can be shown without any division.',
-    task: ['Two decimal numbers are stored two digits per byte, lowest byte first: a total at $C800 and an amount at $C810. X holds the number of bytes in each.', 'Add the amount to the total, leaving the result at $C800. Do not change the amount. Leave decimal mode off.'],
-    explanation: '1234 is stored as the bytes $34 and $12. A carry out of the last byte is thrown away.',
-    starterCode: startWith('total at $C800, amount at $C810, X = bytes in each'),
-    uses: ['bcd', 'indexing', 'flag-rules'],
-    hints: hints(
-      ['Add one byte at a time, lowest first, taking the carry with you.', 'Turn decimal mode on, and clear the carry once, before the loop.', 'INY and DEX leave the carry alone.'],
-      'SED, then ADC each byte with the carry passed along, then CLD.',
-      `        .org $C000
-        SED
-        CLC             ; before the first byte only
-        LDY #0
-next:   LDA $C800,Y
-        ADC $C810,Y
-        STA $C800,Y
-        INY             ; neither of these touches the carry
-        DEX
-        BNE next
-        CLD
-        RTS`,
-    ),
-    tests: [
-      { name: '089995 + 001238', setup: { registers: { X: 3, Y: 0x5a, C: 1 }, memory: { 0xc800: [0x95, 0x99, 0x08, 0], 0xc810: [0x38, 0x12, 0] } }, expect: { registers: { D: 0 }, memory: { 0xc800: [0x33, 0x12, 0x09, 0], 0xc810: [0x38, 0x12, 0] } } },
-      { name: 'one byte', setup: { registers: { X: 1 }, memory: { 0xc800: [0x15, 0x77], 0xc810: [0x27, 0x13] } }, expect: { registers: { D: 0 }, memory: { 0xc800: [0x42, 0x77] } } },
-      { name: 'carry all the way up', setup: { registers: { X: 3 }, memory: { 0xc800: [0x99, 0x99, 0], 0xc810: [0x01, 0, 0] } }, expect: { registers: { D: 0 }, memory: { 0xc800: [0, 0, 1] } } },
-    ],
-  },
-  {
-    id: 'bug-days',
-    title: 'Bug hunt: days in the month',
+    id: 'direction-table',
+    title: 'Steer with a Table',
     difficulty: 'intermediate',
-    category: 'memory',
-    description: 'This program should look up the number of days in a month, in a year that is not a leap year. It gives wrong answers.',
-    task: ['A holds a month number from 1 (January) to 12 (December).', 'Fix the program so that A ends up holding the number of days in that month.'],
-    explanation: 'A wrong answer from a table can come from the code that reads it or from the table itself. Try every month before you believe a fix.',
-    starterCode: `        .org $C000
-        ; A = month number, 1 to 12
-        TAX
-        LDA days,X      ; A = days in that month
-        RTS
-days:   .byte 31,28,31,30,31,30     ; January to June
-        .byte 31,31,31,31,30,31     ; July to December
-        .byte 0
-`,
-    uses: ['indexing', 'array-sum'],
+    category: 'conditionals',
+    description: 'Turn a direction number into a move on a grid.',
+    task: ['A holds a direction: 0 is up, 1 is down, 2 is left and 3 is right.', 'The bytes at $C800 and $C801 hold an x position and a y position.', 'Move one step: up subtracts 1 from y, down adds 1 to y, left subtracts 1 from x and right adds 1 to x.'],
+    explanation: 'Games and menus use a table of routines to turn a small number (a key, a command) into an action.',
+    starterCode: startWith('A = direction (0 up, 1 down, 2 left, 3 right)', '$C800 = x, $C801 = y'),
+    uses: ['jump-tables', 'inc-dec'],
     hints: hints(
-      ['Work out by hand which byte is read when A is 1.', 'Fixing the code may not be enough. Compare each entry in the table with a calendar.'],
-      'Month 1 is at offset 0, so read from days-1. September also needs to be 30.',
+      ['Each direction can have its own few lines of code.', 'A table of their addresses lets A choose one. Each address is 2 bytes.'],
+      'Look up the address and jump to it.',
       `        .org $C000
+        ASL A
         TAX
-        LDA days-1,X    ; month 1 is the first entry
+        LDA table,X
+        STA $FB
+        LDA table+1,X
+        STA $FC
+        JMP ($FB)
+table:  .word up,down,left,right
+up:     DEC $C801
         RTS
-days:   .byte 31,28,31,30,31,30
-        .byte 31,31,30,31,30,31     ; September has 30`,
+down:   INC $C801
+        RTS
+left:   DEC $C800
+        RTS
+right:  INC $C800
+        RTS`,
     ),
-    tests: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31].map((days, i) => (
-      { name: `month ${i + 1}`, setup: { registers: { A: i + 1 } }, expect: { registers: { A: days } } }
-    )),
+    tests: [['up', 10, 19], ['down', 10, 21], ['left', 9, 20], ['right', 11, 20]].map(([name, x, y], a) => ({
+      name,
+      setup: { registers: { A: a }, memory: { 0xc800: [10, 20] } },
+      expect: { memory: { 0xc800: [x, y] } },
+    })),
   },
 ]
 
