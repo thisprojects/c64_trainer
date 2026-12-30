@@ -201,7 +201,7 @@ second: .byte 22`,
         LDX #LIVES+1    ; X = 4
         RTS`,
       },
-      { type: 'tip', text: 'The assembler works out `+` and `*` on constants. It cannot do this with registers, because they only have values when the program runs.' },
+      { type: 'tip', text: '`LIVES+1` is a sum that the assembler works out. The next lesson explains these.' },
     ],
     task: ['Make a constant `PRICE` equal to 25 and a constant `FEE` equal to 3.', 'Load A with `PRICE+FEE`.', 'Load X with `PRICE*2`.'],
     starterCode: '        .org $C000\n\n        ; define PRICE and FEE here, then use them\n\n        RTS\n',
@@ -216,6 +216,49 @@ FEE     = 3
         RTS`,
     ),
     tests: [{ name: 'A = 28, X = 50', expect: { registers: { A: 28, X: 50 } } }],
+  },
+  {
+    id: 'expressions',
+    title: 'Constant expressions',
+    module: 'Values and variables',
+    intro: 'The assembler can do sums for you, using values it knows before the program runs.',
+    content: [
+      { type: 'text', text: 'A constant expression is a sum such as `LIVES+1`. The assembler works it out at assembly time, which is when it turns your code into bytes. The program only holds the answer.' },
+      { type: 'text', text: 'It knows the numbers you write, `=` names and labels. A label stands for an address, which is fixed before the program runs. It cannot know what a register or a byte in memory will hold, as those change while the program runs.' },
+      { type: 'text', text: '1. Check that every part is a number, an `=` name or a label.\n2. Write the sum where the number would go, using `+`, `-` or `*`.\n3. To reach the byte after a label, write `label+1`, as in `LDA scores+1`.' },
+      {
+        type: 'code',
+        code: `STEP    = 10
+        .org $C000
+        LDA #STEP*3     ; A = 30
+        STA total
+        LDA scores+1    ; A = 20, the second byte
+        RTS
+scores: .byte 10,20,30
+total:  .byte 0`,
+        caption: '`.byte` can take several values, which are stored one after another.',
+      },
+      { type: 'tip', text: '`scores+1` is the next address. It does not add 1 to the value stored there.' },
+      { type: 'tip', text: '`scores+X` is not a constant expression, because X only has a value while the program runs. You will use indexing for that later.' },
+    ],
+    task: ['After `RTS`, make `prices` holding 4, 6 and 9, and `chosen` holding 0.', 'Copy the third price into `chosen`.', 'Make a constant `FEE` equal to 2, and load X with `FEE*5`.'],
+    starterCode: startWith('make prices and chosen with .byte after RTS'),
+    hints: hints(
+      ['The first price is at prices, so the third is two bytes further on.', 'Read the third price into A and store it in chosen. Then let the assembler work out FEE*5.'],
+      'One copy from a label plus an offset, then one load of a sum.',
+      `FEE     = 2
+        .org $C000
+        LDA prices+2    ; the third price
+        STA chosen
+        LDX #FEE*5      ; X = 10
+        RTS
+prices: .byte 4,6,9
+chosen: .byte 0`,
+    ),
+    tests: [
+      { name: 'third price 9', expect: { registers: { X: 10 }, memory: { chosen: [9] } } },
+      { name: 'third price 7', setup: { memory: { prices: [1, 2, 7] } }, expect: { registers: { X: 10 }, memory: { chosen: [7] } } },
+    ],
   },
   {
     id: 'sixteen-bit',

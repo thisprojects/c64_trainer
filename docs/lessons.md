@@ -6,7 +6,7 @@ The trainer has two groups of tasks. **Lessons** (the Learn tab) form a course: 
 
 The topics and their order follow the Z80 trainer, which is the source of truth. The code is idiomatic 6502, not a translation. The modules run in this order, and a lesson may use anything taught before it:
 
-1. Values and variables: loading and copying registers, number forms, variables, zero page, constants, 16-bit numbers and words.
+1. Values and variables: loading and copying registers, number forms, variables, zero page, constants, constant expressions, 16-bit numbers and words.
 2. Changing values: adding, subtracting, adding and taking away one, doubling and halving, masks, setting and flipping bits.
 3. Seeing results: printing a character (`JSR $FFD2`), a number (`JSR $BDCD`) and text (`JSR $AB1E`).
 4. Conditional logic: jumps, `CMP` and branches, if/else, combined conditions, single bits.

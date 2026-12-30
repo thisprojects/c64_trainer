@@ -100,7 +100,9 @@ scores: .byte 10,20,30,40,50`,
     module: 'Data structures',
     intro: 'A loop can visit every element of an array.',
     content: [
-      { type: 'text', text: 'X is the index, and it goes up by one each pass. `*` means "the address here", so `* - list` counts the bytes since `list`. Adding `\'0\'` turns a digit into its character.' },
+      { type: 'text', text: 'X is the index, and it goes up by one each pass. Adding `\'0\'` turns a digit into its character.' },
+      { type: 'text', text: '`*` means the address of the line it is on. The `count` line comes straight after the list, so there `*` is the address just past its last byte. Subtracting `list`, the address of the first byte, leaves the length of the array.' },
+      { type: 'text', text: 'Say `list` is at `$C100`. Its three bytes end just before `$C103`, so `* - list` is `$C103 - $C100`, which is 3.' },
       { type: 'text', text: '1. Set the index with `LDX #0`.\n2. Read `list,X`.\n3. Work on the value.\n4. Move on with `INX`.\n5. Repeat with `CPX` and `BNE`.' },
       {
         type: 'code',
@@ -306,27 +308,29 @@ keep:   INX
 list:   .byte 23,4,91,17`,
       },
     ],
-    task: ['Make `list` holding 23, 4, 91 and 17.', 'Leave the smallest value in A.'],
+    task: ['Make `list` with `.byte`, after `RTS`, holding 23, 0, 91, 17 and 4.', 'Leave the smallest value in A, ignoring any zeros.', 'At least one value is not 0.'],
     starterCode: startWith('make list with .byte after RTS'),
     hints: hints(
-      ['Start the best at 255.', 'Keep the old best when it is smaller than the element, which is when Carry is clear.'],
-      'The same loop, looking for the smallest.',
+      ['Use the loop from the example and start the best at 255.', 'Before comparing, read the element into Y. If it is 0, BEQ can jump past the rest.'],
+      'Skip the zeros, then compare as before.',
       `        .org $C000
-        LDA #255
+        LDA #255        ; the best so far
         LDX #0
-next:   CMP list,X
+next:   LDY list,X      ; is it 0?
+        BEQ keep        ; yes: ignore it
+        CMP list,X
         BCC keep        ; the best is already smaller
         LDA list,X
 keep:   INX
-        CPX #4
+        CPX #5
         BNE next
-        RTS
-list:   .byte 23,4,91,17`,
+        RTS             ; A = 4
+list:   .byte 23,0,91,17,4`,
     ),
-    tests: [[23, 4, 91, 17], [9, 8, 7, 6], [200, 200, 200, 200], [1, 50, 60, 70]].map((list) => ({
+    tests: [[23, 0, 91, 17, 4], [9, 0, 8, 0, 7], [200, 0, 0, 0, 0], [0, 0, 0, 0, 1], [5, 50, 60, 70, 80]].map((list) => ({
       name: list.join(', '),
       setup: { memory: { list } },
-      expect: { registers: { A: Math.min(...list) } },
+      expect: { registers: { A: Math.min(...list.filter((n) => n)) } },
     })),
   },
   {
@@ -352,7 +356,7 @@ list:   .byte 10,20
         .res 2          ; room to grow`,
       },
     ],
-    task: ['`list` has room for 6 and `length` starts at 0.', 'Add the value in A to the end of the list.', 'Do nothing if the list is full.'],
+    task: ['`list` has room for 6 and `length` starts at 0.', 'Add the value in A to the end of the list, then add 1 to `length`.', 'Do nothing if the list is full.'],
     starterCode: '        .org $C000\n\n        ; A contains the value to add\n\n        RTS\nlength: .byte 0\nlist:   .res 6\n',
     hints: hints(
       ['LDX leaves the value in A alone.', 'The list is full when length is 6.'],
