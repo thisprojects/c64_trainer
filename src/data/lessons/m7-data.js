@@ -428,6 +428,16 @@ target: .res 6`,
     intro: 'A record keeps values that belong together side by side.',
     content: [
       { type: 'text', text: 'A player might have health, ammo and score. Each is a field, and its offset is how far it is from the start. The assembler adds an offset to a label for you.' },
+      { type: 'text', text: 'The record `player` is three bytes, one after another. Each constant is a value set with `=` that holds the offset of one field. It is a position, not the value stored there.' },
+      {
+        type: 'table',
+        head: ['Constant', 'Field it names', 'Where it is', 'Value in `player`'],
+        rows: [
+          ['`HEALTH`\u00a0=\u00a00', 'health', 'first byte, `player`', '`100`'],
+          ['`AMMO`\u00a0=\u00a01', 'ammo', 'one byte on, `player+1`', '`5`'],
+          ['`SCORE`\u00a0=\u00a02', 'score', 'two bytes on, `player+2`', '`20`'],
+        ],
+      },
       { type: 'text', text: '1. Name each offset with `=`.\n2. Read a field with `LDA player+SCORE`.\n3. Change it.\n4. Store it with `STA player+SCORE`.' },
       {
         type: 'code',
@@ -444,23 +454,27 @@ SCORE   = 2
 player: .byte 100,5,20`,
       },
     ],
-    task: ['Make `player` holding 100, 5 and 20.', 'Take 1 from the second field.', 'Add 10 to the third field.'],
-    starterCode: startWith('make player with .byte after RTS'),
+    task: ['Name the offsets `LIVES`, `KEYS` and `COINS` (0, 1 and 2) with `=`.', 'Make `hero` holding 3, 6 and 40: lives, keys and coins.', 'Take 1 from the `KEYS` field and add 15 to the `COINS` field.'],
+    starterCode: startWith('make hero with .byte after RTS'),
     hints: hints(
-      ['DEC works on a field like any variable.', 'The second field is at player+1 and the third at player+2.'],
+      ['DEC works on a field like any variable.', 'The second field is at hero+1 and the third at hero+2.'],
       'Two fields, reached by offset.',
-      `        .org $C000
-        DEC player+1    ; ammo
-        LDA player+2
+      `LIVES   = 0
+KEYS    = 1
+COINS   = 2
+        .org $C000
+        DEC hero+KEYS
+        LDA hero+COINS
         CLC
-        ADC #10
-        STA player+2    ; score
+        ADC #15
+        STA hero+COINS
         RTS
-player: .byte 100,5,20`,
+hero: .byte 3,6,40`,
     ),
     tests: [
-      { name: 'typical player', expect: { memory: { player: [100, 4, 30] } } },
-      { name: 'last bullet', setup: { memory: { player: [50, 1, 0] } }, expect: { memory: { player: [50, 0, 10] } } },
+      { name: 'typical hero', expect: { memory: { hero: [3, 5, 55] } } },
+      { name: 'last key', setup: { memory: { hero: [2, 1, 0] } }, expect: { memory: { hero: [2, 0, 15] } } },
+      { name: 'coins reach 255', setup: { memory: { hero: [1, 9, 240] } }, expect: { memory: { hero: [1, 8, 255] } } },
     ],
   },
   {
@@ -488,24 +502,27 @@ player: .byte 100,5,20`,
 player: .byte 100,5,20`,
       },
     ],
-    task: ['Make `point` holding 3, 4 and 0.', 'Through a pointer, set the third field to the sum of the first two.', 'Then double the second field.'],
+    task: ['Name the offsets `XPOS`, `YPOS` and `TOTAL` (0, 1 and 2) with `=`.', 'Make `point` holding 3, 4 and 0: x, y and total.', 'Through a pointer, set the `TOTAL` field to x plus y. Then double the y field.'],
     starterCode: startWith('make point with .byte after RTS'),
     hints: hints(
-      ['Change Y to move between fields.', 'Offset 0 is x, 1 is y and 2 is the total.'],
+      ['Change Y to move between fields.', 'Load Y with a constant, such as LDY #YPOS, to choose the field.'],
       'Read two fields, write the total, then double y.',
-      `        .org $C000
+      `XPOS    = 0
+YPOS    = 1
+TOTAL   = 2
+        .org $C000
         LDA #<point
         STA $FB
         LDA #>point
         STA $FC
-        LDY #0
+        LDY #XPOS
         LDA ($FB),Y     ; x
-        INY
+        LDY #YPOS
         CLC
         ADC ($FB),Y     ; + y
-        INY
-        STA ($FB),Y     ; total
-        LDY #1
+        LDY #TOTAL
+        STA ($FB),Y
+        LDY #YPOS
         LDA ($FB),Y
         ASL A           ; y * 2
         STA ($FB),Y
