@@ -12,7 +12,7 @@ The topics and their order follow the Z80 trainer, which is the source of truth.
 4. Conditional logic: jumps, `CMP` and branches, if/else, combined conditions, single bits.
 5. Loops: counting up, counting down with `DEX`/`BNE`, while loops, building a total, nesting.
 6. Subroutines: `JSR`/`RTS`, parameters, the stack, preserving registers.
-7. Data structures: pointers with `($FB),Y`, indexed arrays, end markers, strings, searching, maximum and minimum, lists, block copies, records, lookup and jump tables, linked lists.
+7. Data structures: pointers with `($FB),Y`, indexed arrays, end markers, strings, searching, maximum and minimum, lists, block copies, records, lookup and jump tables, linked lists (reading, adding and removing).
 
 Every lesson has the same order: what it is for, numbered steps, one worked example, then any tips. The style rules are in `CLAUDE.md` and `src/data/style.test.js`.
 

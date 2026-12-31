@@ -538,7 +538,7 @@ point:  .byte 3,4,0`,
     id: 'record-lists',
     title: 'A list of records',
     module: 'Data structures',
-    intro: 'Records of the same shape can sit one after another.',
+    intro: 'Records of the same shape can sit one after another under the same label.',
     content: [
       { type: 'text', text: 'Each record here is three bytes, so adding 3 to X moves to the next one. `players+SCORE,X` is the score of the record that starts at X.' },
       { type: 'text', text: '1. Set X to 0 with `LDX`.\n2. Use the fields with `players+offset,X`.\n3. Move on by adding the record size: `TXA`, `CLC`, `ADC #SIZE`, `TAX`.\n4. Stop when `CPX` reaches the size of the whole list.' },
@@ -559,22 +559,26 @@ players:
         prints: '40',
       },
     ],
-    task: ['Make `players` with records (100, 2, 20), (80, 0, 40) and (60, 7, 0).', 'Set every second field to 10.', 'Add 5 to every third field.'],
+    task: ['Name the offsets `HEALTH`, `AMMO` and `SCORE` (0, 1 and 2), and the record size `SIZE` (3), with `=`.', 'Make `players` with records (100, 2, 20), (80, 0, 40) and (60, 7, 0): health, ammo and score.', 'In every record, set the `AMMO` field to 10 and add 5 to the `SCORE` field.'],
     starterCode: startWith('make players with .byte after RTS'),
     hints: hints(
       ['The whole list is nine bytes.', 'Change both fields, then add 3 to X.'],
       'Three records, three bytes apart.',
-      `        .org $C000
+      `HEALTH  = 0
+AMMO    = 1
+SCORE   = 2
+SIZE    = 3
+        .org $C000
         LDX #0
 loop:   LDA #10
-        STA players+1,X ; ammo
-        LDA players+2,X
+        STA players+AMMO,X
+        LDA players+SCORE,X
         CLC
         ADC #5
-        STA players+2,X ; score
+        STA players+SCORE,X
         TXA
         CLC
-        ADC #3          ; the next record
+        ADC #SIZE       ; the next record
         TAX
         CPX #9
         BNE loop
@@ -608,10 +612,10 @@ pow:    .byte 1,2,4,8,16`,
       },
       { type: 'tip', text: 'An index past the end reads other bytes. Check the input if it could be too big.' },
     ],
-    task: ['A holds a digit from 0 to 9.', 'Replace A with its square, using a table called `squares`.'],
-    starterCode: startWith('A contains a digit from 0 to 9'),
+    task: ['A holds a digit from 0 to 9.', 'Replace A with its square, using the table `squares`, which is already in the editor.'],
+    starterCode: `${startWith('A contains a digit from 0 to 9')}squares: .byte 0,1,4,9,16,25,36,49,64,81\n`,
     hints: hints(
-      ['The table needs ten entries, from 0 to 81.', 'The digit is the index.'],
+      ['The digit is the index.', 'Move it to X, then read the entry of squares at X.'],
       'Index the table with the digit.',
       `        .org $C000
         TAX
@@ -628,8 +632,19 @@ squares:
     module: 'Data structures',
     intro: 'A jump table lets a number choose which code runs.',
     content: [
-      { type: 'text', text: 'It is a table of addresses, made with `.word`. `JMP ($FB)` jumps to the address held in `$FB` and `$FC`.' },
-      { type: 'text', text: '1. Double the choice with `ASL A`, as each address is 2 bytes.\n2. Move it to X with `TAX`.\n3. Copy the low byte, `table,X`, to `$FB`.\n4. Copy the high byte, `table+1,X`, to `$FC`.\n5. Jump with `JMP ($FB)`.' },
+      { type: 'text', text: 'Use a jump table when a number, such as 0, 1 or 2, must pick which code runs. With many cases, it is shorter than comparing them one at a time.' },
+      { type: 'text', text: 'No single instruction can jump to a case label. `JMP` needs an address, so keep a table of addresses, one for each case.' },
+      { type: 'text', text: 'The table is made with `.word`. Each entry is an address, which needs 2 bytes, so `.byte` is too small.' },
+      { type: 'text', text: '`JMP ($FB)` jumps to the address stored in `$FB` and `$FC`. So there are three jobs: find the entry, copy it there, and jump.' },
+      { type: 'text', text: '1. Find the entry: double the choice with `ASL A`, as each address is 2 bytes.\n2. Move that number to X with `TAX`, so it can index the table.\n3. Copy the address: put `table,X` in `$FB`.\n4. Then put `table+1,X` in `$FC`, as an address has two halves.\n5. Jump there with `JMP ($FB)`.' },
+      {
+        type: 'table',
+        head: ['Choice', 'Bytes into the table', 'Entry read'],
+        rows: [
+          ['`0`', '`0`', 'the address of `case0`'],
+          ['`1`', '`2`', 'the address of `case1`'],
+        ],
+      },
       {
         type: 'code',
         code: `        .org $C000
@@ -649,6 +664,7 @@ show:   JSR $FFD2       ; prints 1
         RTS`,
         prints: '1',
       },
+      { type: 'text', text: 'A jump does not come back, so each case must finish by itself and not run on into the next one.' },
       { type: 'tip', text: 'A choice past the end jumps to a random place. Check it first if it could be too big.' },
     ],
     task: ['A holds 0, 1 or 2.', 'Use a jump table to put 10, 20 or 30 in X.'],
@@ -680,8 +696,56 @@ case2:  LDX #30
     module: 'Data structures',
     intro: 'In a linked list, each item says where the next one is.',
     content: [
-      { type: 'text', text: 'Each item is a word holding the next address, then a value. An address of 0 ends the list. `ORA` of the two bytes is 0 only when both are.' },
-      { type: 'text', text: '1. Copy `head` into `$FB` and `$FC`.\n2. Stop if the address is 0, using `ORA`.\n3. Use the value at offset 2 with `LDA ($FB),Y`.\n4. Read the next address into X and A.\n5. Store it in `$FB` and `$FC` and jump back.' },
+      { type: 'text', text: 'In a normal list, the order of the values is their order in memory. That is fine until you want a new value in the middle. To put `4` between `5` and `9`, every later value must first move up to make room.' },
+      {
+        type: 'table',
+        head: ['Place in memory', 'Before', 'After adding 4'],
+        rows: [
+          ['first', '`2`', '`2`'],
+          ['second', '`5`', '`5`'],
+          ['third', '`9`', '`4`, the new value'],
+          ['fourth', '`7`', '`9`, moved'],
+          ['fifth', 'free', '`7`, moved'],
+        ],
+      },
+      { type: 'text', text: 'Here only two values move. Now picture a game with 100 enemies, where one more must go near the front. Almost all 100 must move, which takes time on every change. Removing one means moving them all back.' },
+      { type: 'text', text: 'In a linked list, the order comes from the addresses, not from where the items are. A new item can go in any free space. You change two addresses and nothing moves, however long the list is.' },
+      {
+        type: 'table',
+        head: ['Job', 'Normal list', 'Linked list'],
+        rows: [
+          ['Space for each value', '1 byte', '3 bytes'],
+          ['Read the fifth value', 'go straight to it', 'pass the four before it'],
+          ['Add or remove in the middle', 'move every later value', 'change addresses, move nothing'],
+          ['Good for', 'short or fixed lists', 'lists that change often'],
+        ],
+      },
+      { type: 'text', text: 'The price is 2 extra bytes for each item, and you cannot go straight to the fifth one. So use a normal list if it is short or rarely changes. Use a linked list when items are often added or removed.' },
+      { type: 'text', text: 'The items of a list can be anywhere in memory, so each one must say where the next one is. Each item is 3 bytes: a value, then the 2-byte address of the next item. The last item is the tail, with a next address of 0.' },
+      { type: 'text', text: 'The processor loads one byte at a time, so the next address arrives in two halves. The low half is stored first.' },
+      {
+        type: 'table',
+        head: ['Address', 'Holds', 'What it is'],
+        rows: [
+          ['`$C02C`', '`7`', 'value of the first item'],
+          ['`$C02D`', '`$2F`', 'low half of the next address'],
+          ['`$C02E`', '`$C0`', 'high half of the next address'],
+          ['`$C02F`', '`8`', 'value of the tail'],
+          ['`$C030` and `$C031`', '`0` and `0`', 'no next item'],
+        ],
+      },
+      { type: 'text', text: '1. Copy `head` into `$FB` and `$FC`, because `($FB),Y` needs its address in zero page.\n2. Stop if the address is 0. `ORA` combines the halves, giving 0 only if both are 0.\n3. Read the value with `LDY #0` and `LDA ($FB),Y`. Y counts bytes from the start of the item.\n4. Read the low half with `LDY #1`, and keep it in X with `TAX`.\n5. Read the high half with `INY`, which leaves it in A.\n6. Now store both, with `STX $FB` and `STA $FC`, and jump back.' },
+      { type: 'text', text: 'Why not store the low half in `$FB` at once? You are still reading through `$FB`. The pointer would change to `$C02F`, and the next read would miss the high half.' },
+      {
+        type: 'table',
+        head: ['After', 'Pointer in `$FB` and `$FC`', 'A', 'X'],
+        rows: [
+          ['`LDA ($FB),Y` with Y = 1', '`$C02C`', '`$2F`', 'not set yet'],
+          ['`TAX`', '`$C02C`', '`$2F`', '`$2F`'],
+          ['`INY` then `LDA ($FB),Y`', '`$C02C`', '`$C0`', '`$2F`'],
+          ['`STX $FB` and `STA $FC`', '`$C02F`', '`$C0`', '`$2F`'],
+        ],
+      },
       {
         type: 'code',
         code: `        .org $C000
@@ -692,12 +756,12 @@ case2:  LDX #30
 next:   LDA $FB
         ORA $FC         ; is the address 0?
         BEQ done
-        LDY #2
+        LDY #0
         LDA ($FB),Y     ; this item's value
         CLC
         ADC #'0'
         JSR $FFD2       ; prints 7, then 8
-        LDY #0
+        LDY #1
         LDA ($FB),Y     ; next address, low byte
         TAX
         INY
@@ -707,10 +771,10 @@ next:   LDA $FB
         JMP next
 done:   RTS
 head:   .word first
-first:  .word second
-        .byte 7
-second: .word 0         ; the last item
-        .byte 8`,
+first:  .byte 7
+        .word tail
+tail:   .byte 8
+        .word 0         ; the last item`,
         prints: '78',
       },
     ],
@@ -721,12 +785,15 @@ second: .word 0         ; the last item
 
         RTS
 head:   .word first
-first:  .word second
+first:
 num_a:  .byte 7
-second: .word third
+        .word second
+second:
 num_b:  .byte 8
-third:  .word 0
+        .word tail
+tail:
 num_c:  .byte 9
+        .word 0
 total:  .byte 0
 `,
     hints: hints(
@@ -740,12 +807,12 @@ total:  .byte 0
 next:   LDA $FB
         ORA $FC
         BEQ done
-        LDY #2
+        LDY #0
         LDA ($FB),Y
         CLC
         ADC total
         STA total
-        LDY #0
+        LDY #1
         LDA ($FB),Y
         TAX
         INY
@@ -755,17 +822,324 @@ next:   LDA $FB
         JMP next
 done:   RTS
 head:   .word first
-first:  .word second
+first:
 num_a:  .byte 7
-second: .word third
+        .word second
+second:
 num_b:  .byte 8
-third:  .word 0
+        .word tail
+tail:
 num_c:  .byte 9
+        .word 0
 total:  .byte 0`,
     ),
     tests: [
       { name: '7 + 8 + 9', expect: { memory: { total: [24] } } },
       { name: 'other values', setup: { memory: { num_a: [1], num_b: [2], num_c: [3] } }, expect: { memory: { total: [6] } } },
+    ],
+  },
+  {
+    id: 'list-insert',
+    title: 'Adding to a linked list',
+    module: 'Data structures',
+    intro: 'To add an item to a linked list, you change two addresses.',
+    content: [
+      { type: 'text', text: 'A linked list can grow in the middle without moving any item. The new item goes in any free space, and two addresses change.' },
+      {
+        type: 'table',
+        head: ['Item', 'Next address before', 'Next address after'],
+        rows: [
+          ['`first`', '`tail`', '`extra`'],
+          ['`extra`', 'none yet', '`tail`'],
+          ['`tail`', '`0`', '`0`'],
+        ],
+      },
+      { type: 'text', text: '1. Name the place of the next address `NEXT`, which is 1, after the value byte.\n2. Copy where `first` points into the new item, one half at a time, with `LDA` and `STA`.\n3. Then point `first` at the new item. `#<extra` and `#>extra` give the two halves of its address.' },
+      { type: 'text', text: 'The order matters. `first` holds the only note of where the rest of the list is. Overwrite it too soon and the new item would copy its own address, so it points at itself.' },
+      {
+        type: 'code',
+        code: `        .org $C000
+NEXT    = 1
+        LDA first+NEXT
+        STA extra+NEXT
+        LDA first+NEXT+1
+        STA extra+NEXT+1
+        LDA #<extra
+        STA first+NEXT
+        LDA #>extra
+        STA first+NEXT+1
+        LDA head
+        STA $FB
+        LDA head+1
+        STA $FC
+show:   LDA $FB
+        ORA $FC
+        BEQ done
+        LDY #0
+        LDA ($FB),Y
+        CLC
+        ADC #'0'
+        JSR $FFD2       ; prints each value
+        LDY #1
+        LDA ($FB),Y
+        TAX
+        INY
+        LDA ($FB),Y
+        STX $FB
+        STA $FC
+        JMP show
+done:   RTS
+head:   .word first
+first:  .byte 7
+        .word tail
+tail:   .byte 9
+        .word 0
+extra:  .byte 8
+        .word 0`,
+        prints: '789',
+      },
+      { type: 'tip', text: 'To add at the front, change where the list starts instead of an item.' },
+    ],
+    task: ['Name the offset `NEXT` (1) with `=`.', 'The list is `first`, `second` and `tail`, holding 2, 5 and 9. `extra` holds 4 and is not in the list.', 'Add `extra` between `second` and `tail`. The code below prints the list, which should show `2549`.'],
+    starterCode: `        .org $C000
+NEXT    = 1
+
+        ; add extra between second and tail, before printing
+
+        LDA head
+        STA $FB
+        LDA head+1
+        STA $FC
+show:   LDA $FB
+        ORA $FC
+        BEQ done
+        LDY #0
+        LDA ($FB),Y
+        CLC
+        ADC #'0'
+        JSR $FFD2       ; prints each value
+        LDY #1
+        LDA ($FB),Y
+        TAX
+        INY
+        LDA ($FB),Y
+        STX $FB
+        STA $FC
+        JMP show
+done:   RTS
+head:   .word first
+first:
+num_a:  .byte 2
+        .word second
+second:
+num_b:  .byte 5
+        .word tail
+tail:
+num_c:  .byte 9
+        .word 0
+extra:
+num_new:.byte 4
+        .word 0
+`,
+    hints: hints(
+      ['Two addresses change. Set the one inside extra first.', 'Copy the next address held in second into extra, then point second at extra.'],
+      'Point the new item onwards, then point the list at it.',
+      `        .org $C000
+NEXT    = 1
+        LDA second+NEXT
+        STA extra+NEXT
+        LDA second+NEXT+1
+        STA extra+NEXT+1
+        LDA #<extra
+        STA second+NEXT
+        LDA #>extra
+        STA second+NEXT+1
+        LDA head
+        STA $FB
+        LDA head+1
+        STA $FC
+show:   LDA $FB
+        ORA $FC
+        BEQ done
+        LDY #0
+        LDA ($FB),Y
+        CLC
+        ADC #'0'
+        JSR $FFD2       ; prints each value
+        LDY #1
+        LDA ($FB),Y
+        TAX
+        INY
+        LDA ($FB),Y
+        STX $FB
+        STA $FC
+        JMP show
+done:   RTS
+head:   .word first
+first:
+num_a:  .byte 2
+        .word second
+second:
+num_b:  .byte 5
+        .word tail
+tail:
+num_c:  .byte 9
+        .word 0
+extra:
+num_new:.byte 4
+        .word 0`,
+    ),
+    tests: [
+      { name: '2, 5, 4, 9', expect: { output: '2549' } },
+      { name: 'other values', setup: { memory: { num_a: [1], num_b: [2], num_new: [3], num_c: [4] } }, expect: { output: '1234' } },
+    ],
+  },
+  {
+    id: 'list-remove',
+    title: 'Removing from a linked list',
+    module: 'Data structures',
+    intro: 'To remove an item, make the one before it point past it.',
+    content: [
+      { type: 'text', text: 'Removing an item moves nothing either. You make the item before it skip past it.' },
+      {
+        type: 'table',
+        head: ['Item', 'Next address before', 'Next address after'],
+        rows: [
+          ['`first`', '`second`', '`tail`'],
+          ['`second`', '`tail`', '`tail`, but never reached'],
+          ['`tail`', '`0`', '`0`'],
+        ],
+      },
+      { type: 'text', text: '1. Find the item before the one to remove. Here that is `first`.\n2. Copy the low half from `second+NEXT` to `first+NEXT`, using `LDA` and `STA`.\n3. Copy the high half from `second+NEXT+1` in the same way, as an address has two halves.' },
+      { type: 'text', text: 'The removed item is still in memory, but nothing leads to it. Its 3 bytes are free for a new item.' },
+      {
+        type: 'code',
+        code: `        .org $C000
+NEXT    = 1
+        LDA second+NEXT
+        STA first+NEXT
+        LDA second+NEXT+1
+        STA first+NEXT+1
+        LDA head
+        STA $FB
+        LDA head+1
+        STA $FC
+show:   LDA $FB
+        ORA $FC
+        BEQ done
+        LDY #0
+        LDA ($FB),Y
+        CLC
+        ADC #'0'
+        JSR $FFD2       ; prints each value
+        LDY #1
+        LDA ($FB),Y
+        TAX
+        INY
+        LDA ($FB),Y
+        STX $FB
+        STA $FC
+        JMP show
+done:   RTS
+head:   .word first
+first:  .byte 7
+        .word second
+second: .byte 8
+        .word tail
+tail:   .byte 9
+        .word 0`,
+        prints: '79',
+      },
+      { type: 'tip', text: 'Removing the first item is different: nothing is before it, so you change where the list starts.' },
+    ],
+    task: ['Name the offset `NEXT` (1) with `=`.', 'The list is `first`, `second`, `third` and `tail`, holding 2, 5, 6 and 9.', 'Remove `third` from the list. The code below prints the list, which should show `259`.'],
+    starterCode: `        .org $C000
+NEXT    = 1
+
+        ; remove third, before the list is printed
+
+        LDA head
+        STA $FB
+        LDA head+1
+        STA $FC
+show:   LDA $FB
+        ORA $FC
+        BEQ done
+        LDY #0
+        LDA ($FB),Y
+        CLC
+        ADC #'0'
+        JSR $FFD2       ; prints each value
+        LDY #1
+        LDA ($FB),Y
+        TAX
+        INY
+        LDA ($FB),Y
+        STX $FB
+        STA $FC
+        JMP show
+done:   RTS
+head:   .word first
+first:
+num_a:  .byte 2
+        .word second
+second:
+num_b:  .byte 5
+        .word third
+third:
+num_c:  .byte 6
+        .word tail
+tail:
+num_d:  .byte 9
+        .word 0
+`,
+    hints: hints(
+      ['Which item is just before third? Its address is the one to change.', 'Copy the next address held in third into second.'],
+      'Make second point where third pointed.',
+      `        .org $C000
+NEXT    = 1
+        LDA third+NEXT
+        STA second+NEXT
+        LDA third+NEXT+1
+        STA second+NEXT+1
+        LDA head
+        STA $FB
+        LDA head+1
+        STA $FC
+show:   LDA $FB
+        ORA $FC
+        BEQ done
+        LDY #0
+        LDA ($FB),Y
+        CLC
+        ADC #'0'
+        JSR $FFD2       ; prints each value
+        LDY #1
+        LDA ($FB),Y
+        TAX
+        INY
+        LDA ($FB),Y
+        STX $FB
+        STA $FC
+        JMP show
+done:   RTS
+head:   .word first
+first:
+num_a:  .byte 2
+        .word second
+second:
+num_b:  .byte 5
+        .word third
+third:
+num_c:  .byte 6
+        .word tail
+tail:
+num_d:  .byte 9
+        .word 0`,
+    ),
+    tests: [
+      { name: '2, 5, 9', expect: { output: '259' } },
+      { name: 'other values', setup: { memory: { num_a: [1], num_b: [2], num_c: [3], num_d: [4] } }, expect: { output: '124' } },
     ],
   },
 ]
