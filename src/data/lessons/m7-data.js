@@ -722,24 +722,27 @@ case2:  LDX #30
       },
       { type: 'text', text: 'The price is 2 extra bytes for each item, and you cannot go straight to the fifth one. So use a normal list if it is short or rarely changes. Use a linked list when items are often added or removed.' },
       { type: 'text', text: 'The items of a list can be anywhere in memory, so each one must say where the next one is. Each item is 3 bytes: a value, then the 2-byte address of the next item. The last item is the tail, with a next address of 0.' },
-      { type: 'text', text: 'The processor loads one byte at a time, so the next address arrives in two halves. The low half is stored first.' },
+      { type: 'text', text: 'You also need to know where the list starts. A 2-byte variable called `head` holds the address of the first item, which is labelled `first`. You write it as `head: .word first`.' },
+      { type: 'text', text: 'The processor loads one byte at a time, so the next address arrives in two halves. The low half is stored first. Here `head` is at `$C02A`, `first` is at `$C02C` and the tail is at `$C02F`.' },
       {
         type: 'table',
         head: ['Address', 'Holds', 'What it is'],
         rows: [
-          ['`$C02C`', '`7`', 'value of the first item'],
+          ['`$C02A` and `$C02B`', '`$2C` and `$C0`', '`head`: the address of `first`'],
+          ['`$C02C`', '`7`', 'value of `first`'],
           ['`$C02D`', '`$2F`', 'low half of the next address'],
           ['`$C02E`', '`$C0`', 'high half of the next address'],
           ['`$C02F`', '`8`', 'value of the tail'],
           ['`$C030` and `$C031`', '`0` and `0`', 'no next item'],
         ],
       },
-      { type: 'text', text: '1. Copy `head` into `$FB` and `$FC`, because `($FB),Y` needs its address in zero page.\n2. Stop if the address is 0. `ORA` combines the halves, giving 0 only if both are 0.\n3. Read the value with `LDY #0` and `LDA ($FB),Y`. Y counts bytes from the start of the item.\n4. Read the low half with `LDY #1`, and keep it in X with `TAX`.\n5. Read the high half with `INY`, which leaves it in A.\n6. Now store both, with `STX $FB` and `STA $FC`, and jump back.' },
+      { type: 'text', text: '1. Copy the address of `first` from `head` into `$FB` and `$FC` with `LDA` and `STA`, so that the value of `first` can be read. `($FB),Y` needs the address in zero page.\n2. Stop if the address is 0. `ORA` combines the halves, giving 0 only if both are 0.\n3. Read the value with `LDY #0` and `LDA ($FB),Y`. Y counts bytes from the start of the item.\n4. Read the low half with `LDY #1`, and keep it in X with `TAX`.\n5. Read the high half with `INY`, which leaves it in A.\n6. Now store both, with `STX $FB` and `STA $FC`, and jump back to step 2.' },
       { type: 'text', text: 'Why not store the low half in `$FB` at once? You are still reading through `$FB`. The pointer would change to `$C02F`, and the next read would miss the high half.' },
       {
         type: 'table',
         head: ['After', 'Pointer in `$FB` and `$FC`', 'A', 'X'],
         rows: [
+          ['`LDA ($FB),Y` with Y = 0', '`$C02C`', '`7`, the value of `first`', 'not set yet'],
           ['`LDA ($FB),Y` with Y = 1', '`$C02C`', '`$2F`', 'not set yet'],
           ['`TAX`', '`$C02C`', '`$2F`', '`$2F`'],
           ['`INY` then `LDA ($FB),Y`', '`$C02C`', '`$C0`', '`$2F`'],
@@ -752,12 +755,12 @@ case2:  LDX #30
         LDA head
         STA $FB
         LDA head+1
-        STA $FC
+        STA $FC         ; $FB and $FC = the address of first
 next:   LDA $FB
         ORA $FC         ; is the address 0?
         BEQ done
         LDY #0
-        LDA ($FB),Y     ; this item's value
+        LDA ($FB),Y     ; the value at the address in $FB
         CLC
         ADC #'0'
         JSR $FFD2       ; prints 7, then 8
@@ -785,14 +788,11 @@ tail:   .byte 8
 
         RTS
 head:   .word first
-first:
-num_a:  .byte 7
+first:  .byte 7
         .word second
-second:
-num_b:  .byte 8
+second: .byte 8
         .word tail
-tail:
-num_c:  .byte 9
+tail:   .byte 9
         .word 0
 total:  .byte 0
 `,
@@ -822,20 +822,17 @@ next:   LDA $FB
         JMP next
 done:   RTS
 head:   .word first
-first:
-num_a:  .byte 7
+first:  .byte 7
         .word second
-second:
-num_b:  .byte 8
+second: .byte 8
         .word tail
-tail:
-num_c:  .byte 9
+tail:   .byte 9
         .word 0
 total:  .byte 0`,
     ),
     tests: [
       { name: '7 + 8 + 9', expect: { memory: { total: [24] } } },
-      { name: 'other values', setup: { memory: { num_a: [1], num_b: [2], num_c: [3] } }, expect: { memory: { total: [6] } } },
+      { name: 'other values', setup: { memory: { first: [1], second: [2], tail: [3] } }, expect: { memory: { total: [6] } } },
     ],
   },
   {
@@ -855,6 +852,8 @@ total:  .byte 0`,
         ],
       },
       { type: 'text', text: '1. Name the place of the next address `NEXT`, which is 1, after the value byte.\n2. Copy where `first` points into the new item, one half at a time, with `LDA` and `STA`.\n3. Then point `first` at the new item. `#<extra` and `#>extra` give the two halves of its address.' },
+      { type: 'text', text: 'Why `first+NEXT` and not `($FB),Y`? You know which item you want before the program runs, so the assembler can work out the address.' },
+      { type: 'text', text: 'The printing loop cannot do this. Its item changes on every pass, so its address is only in `$FB` and `$FC`. There you pick each byte with Y.' },
       { type: 'text', text: 'The order matters. `first` holds the only note of where the rest of the list is. Overwrite it too soon and the new item would copy its own address, so it points at itself.' },
       {
         type: 'code',
@@ -928,17 +927,13 @@ show:   LDA $FB
         JMP show
 done:   RTS
 head:   .word first
-first:
-num_a:  .byte 2
+first:  .byte 2
         .word second
-second:
-num_b:  .byte 5
+second: .byte 5
         .word tail
-tail:
-num_c:  .byte 9
+tail:   .byte 9
         .word 0
-extra:
-num_new:.byte 4
+extra:  .byte 4
         .word 0
 `,
     hints: hints(
@@ -976,22 +971,18 @@ show:   LDA $FB
         JMP show
 done:   RTS
 head:   .word first
-first:
-num_a:  .byte 2
+first:  .byte 2
         .word second
-second:
-num_b:  .byte 5
+second: .byte 5
         .word tail
-tail:
-num_c:  .byte 9
+tail:   .byte 9
         .word 0
-extra:
-num_new:.byte 4
+extra:  .byte 4
         .word 0`,
     ),
     tests: [
       { name: '2, 5, 4, 9', expect: { output: '2549' } },
-      { name: 'other values', setup: { memory: { num_a: [1], num_b: [2], num_new: [3], num_c: [4] } }, expect: { output: '1234' } },
+      { name: 'other values', setup: { memory: { first: [1], second: [2], extra: [3], tail: [4] } }, expect: { output: '1234' } },
     ],
   },
   {
@@ -1080,17 +1071,13 @@ show:   LDA $FB
         JMP show
 done:   RTS
 head:   .word first
-first:
-num_a:  .byte 2
+first:  .byte 2
         .word second
-second:
-num_b:  .byte 5
+second: .byte 5
         .word third
-third:
-num_c:  .byte 6
+third:  .byte 6
         .word tail
-tail:
-num_d:  .byte 9
+tail:   .byte 9
         .word 0
 `,
     hints: hints(
@@ -1124,22 +1111,18 @@ show:   LDA $FB
         JMP show
 done:   RTS
 head:   .word first
-first:
-num_a:  .byte 2
+first:  .byte 2
         .word second
-second:
-num_b:  .byte 5
+second: .byte 5
         .word third
-third:
-num_c:  .byte 6
+third:  .byte 6
         .word tail
-tail:
-num_d:  .byte 9
+tail:   .byte 9
         .word 0`,
     ),
     tests: [
       { name: '2, 5, 9', expect: { output: '259' } },
-      { name: 'other values', setup: { memory: { num_a: [1], num_b: [2], num_c: [3], num_d: [4] } }, expect: { output: '124' } },
+      { name: 'other values', setup: { memory: { first: [1], second: [2], third: [3], tail: [4] } }, expect: { output: '124' } },
     ],
   },
 ]
